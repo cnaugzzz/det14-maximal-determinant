@@ -1,0 +1,1068 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The maximal determinant of order 14 over the third roots of unity},pdfauthor={Colin Naugle},pdfsubject={Computer-assisted proof; expert review requested}}
+\setlength{\emergencystretch}{2em}
+
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{maintheorem}{Main Theorem}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{computation}[theorem]{Computation}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Zw}{\Z[\omega]}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\N}{\operatorname{N}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Mat}{\operatorname{Mat}}
+\newcommand{\Lc}{L}
+\newcommand{\Uc}{U}
+
+\title{The maximal determinant of order 14 over the third roots of unity}
+\author{Colin Naugle}
+\date{November 28, 2026}
+\subjclass[2020]{Primary 15A15; Secondary 05B20, 11C20}
+\keywords{Maximal determinant, roots of unity, Eisenstein integers, Gram matrix, computer-assisted proof}
+
+\begin{document}
+
+\begin{abstract}
+Let $\omega$ be a primitive cube root of unity. We prove that every
+$14\times14$ matrix $M$ with entries in $\{1,\omega,\omega^2\}$ satisfies
+$|\det M|^2\le 223\cdot2^{24}\cdot3^{13}=5\,964\,871\,199\,883\,264$, and that
+equality holds for a known matrix. The value and an attaining matrix go back
+to N\'u\~nez Ponasso's 2023 dissertation and a search by Adam Zsolt Wagner; we use the matrix $M_{14}$ displayed by Munemasa and N\'u\~nez
+Ponasso. Hence the maximal value of $|\det M|$ at order $14$ over the third roots
+of unity is $2^{12}\cdot3^{6}\sqrt{669}$. The previously known bounds were
+$223\cdot2^{24}\cdot3^{13}\le\max|\det M|^2\le225\cdot2^{24}\cdot3^{13}$. The proof
+works in the relaxed class of Hermitian positive definite matrices with
+diagonal $14$ and off-diagonal entries in $2+3\Zw$, which contains the
+normalized Gram matrix of a nonsingular matrix. A threshold form of Ehlich's
+cloning argument shows that any non-block matrix in this class whose
+determinant exceeds twelve times the maximum determinant of a $13\times13$
+matrix in the fixed-diagonal-$14$ relaxation can be strictly improved by
+changing one row and column. It therefore suffices to test a largest
+hypothetical non-block counterexample, and up to a permutation such a matrix
+is a one-row extension of one of ten block matrices of order~$13$. A finite exact
+enumeration shows that every such extension above the witness value is a
+block matrix. The eight block shapes with larger determinant are then
+excluded by the parity of the $2$-adic valuation of Eisenstein norms and by a
+column-energy condition. The finite steps are computer-assisted and use
+exact integer arithmetic. Three exact implementations check the main
+exclusions by complementary enumerations, and each covering argument is
+proved in the text. The Main Theorem is also formalized in Lean~4.
+\end{abstract}
+
+\maketitle
+\pagestyle{plain}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}\label{sec:intro}
+
+Let $\omega=e^{2\pi i/3}$ and $\mu_3=\{1,\omega,\omega^2\}$. For $n\ge1$
+consider
+\[
+  \gamma_3(n)^2=\max\bigl\{|\det M|^2:\ M\in\mu_3^{n\times n}\bigr\}.
+\]
+This is the analogue over the third roots of unity of Hadamard's maximal
+determinant problem for $\pm1$ matrices. Hadamard's inequality
+$|\det M|^2\le n^n$ holds for every matrix with entries in the closed complex
+unit disc, with equality exactly when $MM^*=nI_n$~\cite{Hadamard1893}. For $\pm1$
+matrices of odd order Barba proved $|\det M|^2\le(2n-1)(n-1)^{n-1}$
+\cite{Barba1933}. For $n\equiv2\pmod 4$ there is the bound of Ehlich and
+Wojtas \cite{Ehlich1964,Wojtas1964}. For $n\equiv3\pmod4$, Ehlich maximized
+the determinant over a finite set of positive definite integer matrices with
+prescribed diagonal and off-diagonal entries in $3+4\Z$. The maximizers are
+block matrices, and this yields a sharper bound (see the accounts
+in~\cite[\S\S1,3]{MunemasaNunezPonasso2026} and \cite[\S1.1]{Dong2026}). Block
+matrices of this kind are called \emph{Ehlich-type} block matrices. Browne, Egan, Hegarty and \'O~Cath\'ain survey the
+real problem~\cite{BrowneEganHegartyOCathain2021}.
+
+Cohn studied the problem over the fourth roots of
+unity~\cite{Cohn1996}. N\'u\~nez Ponasso extended it to arbitrary roots of
+unity, proving a generalized Barba bound and giving constructions
+\cite{NunezPonasso2025,NunezPonassoThesis}. For $\mu_3$ he certified the
+maximal determinant for every order $n<14$
+\cite[Abstract and \S4]{NunezPonasso2025}. For orders $5$, $8$ and $11$ he
+used a backtracking search over putative Gram matrices that extends methods
+developed for the real problem
+\cite{MoyssiadisKounias1982,ChadjipantelisKouniasMoyssiadis1987,Orrick2005}
+(see \cite[\S4.3]{NunezPonasso2025}).
+His Table~1 lists the order-$14$ value $|\det|^2/3^{13}=2^{24}\cdot223$ as the
+largest known value, with no proof of maximality.
+
+The value and a matrix attaining it go back to his 2023
+dissertation~\cite[\S5.3.3 and App.~B.3]{NunezPonassoThesis}. There they are
+credited to a greedy search proposed by Adam Zsolt Wagner, who ``reported
+matrices of large determinant at orders $n\in\{11,14,15,16\}$''
+\cite[p.~151]{NunezPonassoThesis}. In Table~5.2 of the dissertation the
+entry $2^{24}\times223$ is marked `??', a symbol that ``is used to indicate
+that we currently have no certificate of maximality of the given
+determinant'' \cite[p.~150]{NunezPonassoThesis}.
+
+Munemasa and N\'u\~nez Ponasso \cite{MunemasaNunezPonasso2026} carried
+Ehlich's method over to $\mu_3$ for orders $n\equiv2\pmod3$. After normalizing
+the rows, every Gram matrix of a nonsingular matrix lies in a finite set
+$\cG_n$ of positive definite Hermitian matrices with diagonal~$n$ and
+off-diagonal entries in $2+3\Zw$
+\cite[Proposition~12]{MunemasaNunezPonasso2026}. The maximizers in $\cG_n$ are
+Ehlich-type block matrices \cite[Theorem~22]{MunemasaNunezPonasso2026}, and
+this gives their Theorem~2. For $n=14$, Theorem~2 gives
+$|\det M|^2\le D_{14}(3)=2^{24}\cdot3^{15}\cdot5^2=225\cdot2^{24}3^{13}$. In
+Section~4 of their paper they display a matrix $M_{14}$ with
+$|\det M_{14}|^2=2^{24}\cdot3^{13}\cdot223$. Thus
+\[
+  223\cdot2^{24}3^{13}\ \le\ \gamma_3(14)^2\ \le\ 225\cdot2^{24}3^{13}.
+\]
+They write that ``the smallest open cases in the determination of the
+maximal determinant over $\mu_3$ are $n=14$ and $n=15$'' and that ``the
+maximality of $M_{14}$ and $M_{15}$ remains undecided''
+\cite[\S4]{MunemasaNunezPonasso2026}.
+
+The closest related work is Dong's computer-assisted proof for order~$15$
+\cite{Dong2026}: $|\det H|^2\le2^{22}3^{20}\cdot19$ for every
+$H\in\mu_3^{15\times15}$, with equality for a known matrix. Dong follows the
+Gram-matrix search method of the real problem
+\cite{MoyssiadisKounias1982,ChadjipantelisKouniasMoyssiadis1987,Orrick2005,BrentOrrickOsbornZimmermann}.
+He combines a sharp determinant bound in terms of off-diagonal Gram energy
+with congruences in $\Zw$ and a published classification of difference
+matrices~\cite{LampioOstergard2011}. This reduces the problem to finitely many
+Gram candidates, which he excludes by orthogonality, rank and spectral
+conditions, and he supplies replay programs. Dong's paper (25~October 2026)
+predates version~1 of \cite{MunemasaNunezPonasso2026} (20~November 2026),
+which does not cite it. Order~$15$ lies outside the congruence class $n\equiv2\pmod3$ treated
+in~\cite{MunemasaNunezPonasso2026}, and \cite{Dong2026} does not use the
+Ehlich-type framework. It makes no claim about
+order~$14$.
+
+In this paper we settle the order-$14$ case.
+
+\begin{maintheorem}
+For every $M\in\mu_3^{14\times14}$,
+\[
+  |\det M|^2\ \le\ \Lc:=223\cdot2^{24}\cdot3^{13}=5\,964\,871\,199\,883\,264 .
+\]
+Equality holds for the matrix $M_{14}$ of
+\cite[\S4]{MunemasaNunezPonasso2026}, displayed in~\eqref{eq:M14}.
+Equivalently, $\gamma_3(14)=2^{12}\cdot3^{6}\sqrt{669}$.
+\end{maintheorem}
+
+In the normalization $|\det|^2/3^{n-1}$ of
+\cite[Table~1]{NunezPonasso2025} and \cite[Table~1]{MunemasaNunezPonasso2026},
+the value is $2^{24}\cdot223$. The witness is not new: the value and an
+attaining matrix go back to \cite{NunezPonassoThesis} and Wagner's search, and
+we use the representative $M_{14}$ of \cite[\S4]{MunemasaNunezPonasso2026}.
+We have not checked whether the two printed matrices are equivalent. Our contribution is the
+matching upper bound. We searched the literature only to a limited extent and
+found no earlier proof that $M_{14}$ is maximal. The most recent source we
+checked \cite{MunemasaNunezPonasso2026} states that the question is open.
+
+\subsection*{Outline}
+Section~\ref{sec:prelim} sets up the relaxed class $\cG_m$, the block
+matrices $B(r)$, and closed formulas for their determinants and inverses.
+Section~\ref{sec:proof} proves the upper bound in five steps. First comes a
+strict one-row cloning lemma for non-block matrices above a threshold
+(Lemma~\ref{lem:clone}). Next we show that the maximum over $\cG_m$ is attained
+by block matrices for $m\le13$ (Proposition~\ref{prop:principal}). Then a
+non-block counterexample of largest determinant is reduced to a one-row
+extension of one of ten block matrices (Proposition~\ref{prop:reduction}),
+and a finite classification shows that every such extension above $\Lc$ is
+block (Theorem~\ref{thm:aboveblock}). Finally the eight block shapes with
+determinant above $\Lc$ are excluded (Theorem~\ref{thm:exclusion}).
+Section~\ref{sec:witness} treats the witness. Section~\ref{sec:computation}
+documents the programs, and Section~\ref{sec:remarks} discusses scope and
+open cases.
+
+% ---------------------------------------------------------------------------
+\section{Preliminaries and notation}\label{sec:prelim}
+
+\subsection{Eisenstein integers}
+Let $\omega^2+\omega+1=0$. Every element of $\Zw$ is uniquely $a+b\omega$
+with $a,b\in\Z$. Then $\overline{a+b\omega}=(a-b)-b\omega$, and
+\[
+  \N(a+b\omega)=|a+b\omega|^2=a^2-ab+b^2,\qquad
+  2\N(a+b\omega)=(a-b)^2+a^2+b^2 .
+\]
+In particular $|a|,|b|\le\sqrt{2\N(a+b\omega)}$. Put
+\[
+  R:=2+3\Zw=\{a+b\omega:\ a\equiv2,\ b\equiv0\pmod 3\}.
+\]
+The set $R$ is closed under complex conjugation and does not contain~$0$.
+Hence $\N(z)\ge1$ for every $z\in R$.
+
+\begin{lemma}[{cf.\ \cite[Lemma~9]{MunemasaNunezPonasso2026}}]\label{lem:small}
+If $z\in R$ and $|z|\le2$, then $z\in\{-1,2\}$. Consequently, every
+$z\in R\setminus\{-1,2\}$ satisfies $|z|>2$.
+\end{lemma}
+
+\begin{proof}
+Write $z=a+b\omega$ with $3\mid b$. Then $\operatorname{Im}z=b\sqrt3/2$. If
+$b\neq0$, then $|z|\ge|\operatorname{Im}z|\ge3\sqrt3/2>2$. So $b=0$ and
+$z=a\in2+3\Z$ with $|a|\le2$, that is, $a\in\{-1,2\}$.
+\end{proof}
+
+\begin{lemma}\label{lem:parity}
+For every nonzero $z\in\Zw$, the $2$-adic valuation of $\N(z)$ is even.
+\end{lemma}
+
+\begin{proof}
+Let $z=a+b\omega$. If $a$ and $b$ are not both even, then
+$a^2-ab+b^2$ is odd: check the three cases (odd, even), (even, odd) and
+(odd, odd) modulo~$2$. If both are even, then $z=2z'$ with $z'\in\Zw$ and
+$\N(z)=4\N(z')$. Induction on $\N(z)$ completes the proof.
+\end{proof}
+
+\subsection{Normalization and the relaxed class}
+
+\begin{definition}\label{def:G}
+For $0\le m\le14$ let $\cG_m$ be the set of Hermitian positive definite
+$m\times m$ matrices with every diagonal entry equal to $14$ and every
+off-diagonal entry in $R$. This is the set $\cG_m$ of
+\cite[(4)]{MunemasaNunezPonasso2026} for $n=14$. Let
+$\Delta_m:=\max\{\det G: G\in\cG_m\}$, with $\cG_0=\{\text{empty matrix}\}$
+and $\Delta_0=1$.
+\end{definition}
+
+Every principal submatrix of a matrix in $\cG_m$ belongs to the class of its
+order. For $G\in\cG_m$ and $i\ne j$, positivity of the principal $2\times2$
+minor gives $|g_{ij}|<14$. Hence $\cG_m$ is finite, and it is nonempty since
+it contains $15I_m-J_m$. So $\Delta_m$ is well defined.
+
+\begin{lemma}[Normalization; cf.\ {\cite[Lemmas~5 and~8, Proposition~12]{MunemasaNunezPonasso2026}}]
+\label{lem:normalize}
+Let $M\in\mu_3^{14\times14}$ be nonsingular. There is a diagonal matrix $P$
+with diagonal entries in $\mu_3$ such that $G:=(PM)(PM)^*\in\cG_{14}$. For
+any such $P$, $\det G=|\det M|^2$.
+\end{lemma}
+
+\begin{proof}
+Write the $i$th row of $M$ as $(\omega^{e_{i1}},\dots,\omega^{e_{i,14}})$.
+Multiplying the row by $\omega^k$ adds $14k$ to its exponent sum
+$\sum_j e_{ij}$. Since $14\equiv2$ is invertible modulo~$3$, a unique
+$k\in\{0,1,2\}$ makes the exponent sum $\equiv0\pmod3$. We call such a row
+\emph{balanced}. Let $P$ be the diagonal matrix of these phases. Then every
+row of $PM$ is balanced, and $|\det PM|=|\det M|$.
+
+Let $u,v$ be two rows of $PM$. The entry $(u,v)$ of $(PM)(PM)^*$ is
+$\sum_j u_j\overline{v_j}$, and the quotients $u_j\overline{v_j}=\omega^{f_j}$
+satisfy $\sum_j f_j\equiv0\pmod 3$. If $a,b,c$ are the numbers of indices
+with $f_j\equiv0,1,2$ respectively, then $a+b+c=14$ and $b+2c\equiv0$, so
+$b\equiv c\pmod 3$. Hence
+\[
+  \sum_j u_j\overline{v_j}=a+b\omega+c\omega^2=(a-c)+(b-c)\omega,
+\]
+with $b-c\equiv0$ and $a-c=14-b-2c\equiv14-3c\equiv2\pmod3$. So every
+off-diagonal entry lies in $R$. The diagonal entries equal $14$. Since $PM$
+is nonsingular, $(PM)(PM)^*$ is Hermitian positive definite. Finally
+$\det G=|\det PM|^2=|\det M|^2$.
+\end{proof}
+
+Singular matrices have $|\det M|^2=0<\Lc$. Thus the upper bound in the Main
+Theorem follows once we show that no $G\in\cG_{14}$ with $\det G>\Lc$ is of
+the form $(PM)(PM)^*$ with $PM\in\mu_3^{14\times14}$. The class $\cG_{14}$ is
+a relaxation: it may contain matrices that are not Gram matrices of
+$\mu_3$-matrices, and such extra matrices do no harm.
+
+\subsection{Block matrices}
+
+For a partition $r=(r_1,\dots,r_s)$ of $m$ define
+\[
+  D(r):=12I_m+3\diag(J_{r_1},\dots,J_{r_s}),\qquad
+  B(r):=D(r)-J_m .
+\]
+Here $J_k$ is the $k\times k$ all-ones matrix and $\one$ is an all-ones
+vector. The diagonal entries of $B(r)$ are $14$. Two distinct indices in
+the same block have entry $2$, and indices in different blocks have
+entry~$-1$. The matrix $B(r)$ is the Ehlich-type block matrix
+$C[r_1,\dots,r_s]$ of \cite[Definition~20]{MunemasaNunezPonasso2026} with
+$(n,\ell)=(14,2)$. We call $G\in\cG_m$ a \emph{block matrix} if
+$\Pi G\Pi^{\mathsf T}=B(r)$ for some permutation matrix $\Pi$ and some
+partition~$r$ of~$m$, and its \emph{shape} is then~$r$. Equivalently, every
+off-diagonal entry of $G$ lies in $\{-1,2\}$ and the graph on $\{1,\dots,m\}$
+with edges $\{i,j\}$ for $g_{ij}=2$ is a disjoint union of cliques. A graph
+fails to be a disjoint union of cliques exactly when it contains an induced
+path $u-v-w$, that is, $g_{uv}=g_{vw}=2$ and $g_{uw}\ne2$.
+
+Write $d_i=12+3r_i$, $P=\operatorname{lcm}(d_1,\dots,d_s)$, $c_i=P/d_i$ and
+$h=P-\sum_i r_ic_i$. Since $d_i\ge15$ we have $\sum_i r_i/d_i\le m/15<1$, so
+$h>0$ for $1\le m\le14$.
+
+\begin{lemma}[Block formulas; cf.\ {\cite[Lemma~24 and (20)]{MunemasaNunezPonasso2026}}]\label{lem:block}
+Let $1\le m\le14$ and let $r$ be a partition of $m$. Then $B(r)$ is positive definite, so
+$B(r)\in\cG_m$, and
+\begin{equation}\label{eq:detB}
+  d(r):=\det B(r)=12^{m-s}\Bigl(\prod_{i=1}^s d_i\Bigr)
+  \Bigl(1-\sum_{i=1}^s\frac{r_i}{d_i}\Bigr).
+\end{equation}
+For $x\in\C^m$ let $S_i$ be the sum of the entries of $x$ in block~$i$. Then
+\begin{equation}\label{eq:invB}
+  x^*B(r)^{-1}x=\frac{Ph\,\|x\|^2-3h\sum_i c_i|S_i|^2+12\bigl|\sum_i c_iS_i\bigr|^2}{12Ph}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+On block $i$ the matrix $D=D(r)$ equals $12I_{r_i}+3J_{r_i}$. This block has
+inverse $\frac1{12}(I-\frac{3}{d_i}J_{r_i})$ and determinant
+$12^{r_i-1}d_i$. So $D$ is positive definite, $\det D=12^{m-s}\prod_id_i$,
+and $D^{-1}\one$ equals $1/d_i$ on block~$i$. Hence
+$\one^*D^{-1}\one=\sum_ir_i/d_i=1-h/P$, so $1-\one^*D^{-1}\one=h/P\in(0,1)$. Since $B(r)=D-\one\one^*$, the
+matrix determinant lemma gives
+$\det B(r)=\det D\,(1-\one^*D^{-1}\one)$, which is~\eqref{eq:detB}. Since $D$
+is positive definite and $\one^*D^{-1}\one<1$, the matrix $D-\one\one^*$ is
+positive definite. By the Sherman--Morrison formula,
+\[
+  x^*B(r)^{-1}x=x^*D^{-1}x+\frac{|\one^*D^{-1}x|^2}{1-\one^*D^{-1}\one}
+  =\frac{1}{12}\Bigl(\|x\|^2-3\sum_i\frac{|S_i|^2}{d_i}\Bigr)+\frac{P}{h}\Bigl|\sum_i\frac{S_i}{d_i}\Bigr|^2 .
+\]
+Multiplying by $12Ph$ and using $P/d_i=c_i$ gives~\eqref{eq:invB}.
+\end{proof}
+
+When the entries of $x$ lie in $\Zw$, every term in the numerator
+of~\eqref{eq:invB} is an integer. All comparisons below can therefore be made
+by integer cross-multiplication. Let
+\[
+  b_m:=\max\{d(r): r \text{ a partition of } m\}\quad(1\le m\le14),\qquad b_0:=1,
+\]
+and $\Uc:=2^{24}3^{13}$, so that $\Lc=223\,\Uc$. The value $b_0=\Delta_0=1$
+is a separate convention for the empty matrix (Definition~\ref{def:G}).
+Lemma~\ref{lem:block} is not used at order zero.
+
+\subsection{What we use from earlier work}\label{subsec:cited}
+The only item taken from earlier work without proof is the witness matrix
+$M_{14}$ of \cite[\S4]{MunemasaNunezPonasso2026}. Its determinant is
+recomputed exactly in Section~\ref{sec:witness}. Lemma~\ref{lem:normalize}
+is the case $n=14$ of \cite[Lemma~5, Lemma~8 and
+Proposition~12]{MunemasaNunezPonasso2026}, and Lemma~\ref{lem:small} is
+\cite[Lemma~9]{MunemasaNunezPonasso2026}. Formula~\eqref{eq:detB} is
+\cite[(20)]{MunemasaNunezPonasso2026} with $n=14$. We include proofs to keep
+the argument self-contained. Proposition~\ref{prop:principal} also follows
+from \cite[Theorem~22 and (20)]{MunemasaNunezPonasso2026} with
+$(n,\ell,R)=(14,2,2+3\Zw)$ and $m\le13$, whose hypotheses are satisfied
+(cf.\ \cite[(6) and Lemma~9]{MunemasaNunezPonasso2026}). We prove it
+independently, because Section~\ref{sec:proof} needs the stronger
+Lemma~\ref{lem:clone}: it applies to non-maximal matrices above a threshold,
+which \cite{MunemasaNunezPonasso2026} does not treat. The upper bound
+$225\,\Uc$ of \cite[Theorem~2]{MunemasaNunezPonasso2026} is not used.
+
+% ---------------------------------------------------------------------------
+\section{Proof of the upper bound}\label{sec:proof}
+
+Throughout this section, $G_{\hat k}$ denotes the principal submatrix of $G$
+obtained by deleting row and column~$k$.
+
+\subsection{Strict one-row cloning}
+
+\begin{lemma}[Diagonal reduction]\label{lem:diag}
+Let $m\ge1$ and $G\in\cG_m$ with $\det G>12\Delta_{m-1}$. For every index
+$k$, the matrix $G-12e_ke_k^{\mathsf T}$ is positive definite. Consequently,
+if $A$ is the principal submatrix of $G$ on an index set not containing $k$
+and $a$ is the corresponding part of column~$k$, then $a^*A^{-1}a<2$.
+\end{lemma}
+
+\begin{proof}
+The determinant is affine in the $(k,k)$ entry, so
+$\det(G-12e_ke_k^{\mathsf T})=\det G-12\det G_{\hat k}$. Since
+$G_{\hat k}\in\cG_{m-1}$, this is at least $\det G-12\Delta_{m-1}>0$. The
+matrix $G_{\hat k}$ is positive definite. A Hermitian matrix with positive
+determinant whose principal submatrix of codimension one is positive
+definite is itself positive definite (Sylvester's criterion; see
+\cite[Lemma~1]{MunemasaNunezPonasso2026} and \cite{HornJohnson1990}). This
+proves the first claim. The principal submatrix of
+$G-12e_ke_k^{\mathsf T}$ on the given index set together with $k$ is
+$\begin{pmatrix}A&a\\a^*&2\end{pmatrix}$. It is positive definite, so its
+Schur complement $2-a^*A^{-1}a$ is positive.
+\end{proof}
+
+\begin{lemma}[Strict one-row cloning]\label{lem:clone}
+Let $m\ge2$ and let $G\in\cG_m$ satisfy $\det G>12\Delta_{m-1}$. If $G$ is
+not a block matrix, then there are an index $k$ and a matrix $G'\in\cG_m$
+with $G'_{\hat k}=G_{\hat k}$ and $\det G'>\det G$.
+\end{lemma}
+
+\begin{proof}
+\emph{Choice of a pair.} If some off-diagonal entry of $G$ lies outside
+$\{-1,2\}$, choose such a pair $(i,j)$. By Lemma~\ref{lem:small},
+$|g_{ij}|>2$. Otherwise all off-diagonal entries are $-1$ or $2$. Since $G$
+is not block, the graph of $2$-entries contains an induced path $u-v-w$. Take
+$(i,j)=(u,v)$. Then $g_{ij}=2$, and rows $i$ and $j$ differ in the
+coordinate $w\notin\{i,j\}$, because $g_{uw}=-1$ and $g_{vw}=2$. In both
+cases $|g_{ij}|\ge2$.
+
+\emph{Set-up.} Simultaneous permutation of rows and columns preserves
+$\cG_m$, determinants and the block property. So we may assume that
+$\{i,j\}=\{m-1,m\}$ and write
+\[
+  G=\begin{pmatrix}A&a&b\\a^*&14&\alpha\\b^*&\bar\alpha&14\end{pmatrix},\qquad
+  p=a^*A^{-1}a,\quad q=b^*A^{-1}b,\quad t=a^*A^{-1}b .
+\]
+For $m=2$, $A$ is empty and $p=q=t=0$. Interchanging the last two indices
+swaps $(a,p)$ with $(b,q)$ and $\alpha$ with $\bar\alpha$. So we may assume
+$p\ge q$. By Lemma~\ref{lem:diag}, $p<2$ and $q<2$. The Cauchy--Schwarz
+inequality for the inner product given by $A^{-1}$ gives $|t|\le\sqrt{pq}<2$.
+In the second case of the choice, $a\ne b$, since they differ in the
+coordinate~$w$.
+
+\emph{The clone.} Let $G'$ be obtained from $G$ by replacing $a$ with $b$
+and $\alpha$ with $2$, together with the conjugate entries:
+\[
+  G'=\begin{pmatrix}A&b&b\\b^*&14&2\\b^*&2&14\end{pmatrix}.
+\]
+Only row and column $k:=m-1$ change, so $G'_{\hat k}=G_{\hat k}$. The
+entries of $G'$ lie in $R$ off the diagonal, since $b$ has entries in $R$
+and $2\in R$, and its diagonal is $14$. The Schur complement of $A$ in $G'$
+is $\begin{pmatrix}14-q&2-q\\2-q&14-q\end{pmatrix}$, with eigenvalues $12$
+and $16-2q>0$. Since $A$ is positive definite, so is $G'$, and hence
+$G'\in\cG_m$.
+
+\emph{The gain.} Taking determinants of the $2\times2$ Schur complements of
+$A$,
+\[
+  \frac{\det G}{\det A}=(14-p)(14-q)-|\alpha-t|^2,\qquad
+  \frac{\det G'}{\det A}=(14-q)^2-(2-q)^2,
+\]
+so
+\begin{equation}\label{eq:gain}
+  \frac{\det G'-\det G}{\det A}=(p-q)(14-q)-(2-q)^2+|\alpha-t|^2 .
+\end{equation}
+Since $|\alpha|\ge2>\sqrt{pq}\ge|t|$, we have
+$|\alpha-t|\ge|\alpha|-|t|\ge2-\sqrt{pq}>0$. Substituting
+$|\alpha-t|^2\ge(2-\sqrt{pq})^2$ and expanding, the right side
+of~\eqref{eq:gain} is at least
+\[
+  14(p-q)-4\bigl(\sqrt{pq}-q\bigr)\ \ge\ 14(p-q)-2(p-q)=12(p-q)\ \ge0,
+\]
+where we used $2\sqrt{pq}\le p+q$.
+
+\emph{Strictness.} If $p>q$, the final bound is positive. If $p=q$ and
+$|\alpha|>2$, then $|\alpha-t|>2-\sqrt{pq}$ and the first inequality is
+strict. Suppose finally that $p=q$ and $\alpha=2$, the second case of the
+choice. Then~\eqref{eq:gain} equals $|2-t|^2-(2-q)^2$. On the disc
+$|t|\le q<2$, the quantity $|2-t|$ has minimum $2-q$, attained only at $t=q$.
+So equality would force $t=p=q$, hence
+$(a-b)^*A^{-1}(a-b)=p+q-2\operatorname{Re}t=0$, hence $a=b$, which is
+excluded. In every case $\det G'>\det G$.
+\end{proof}
+
+\begin{remark}
+The threshold hypothesis $\det G>12\Delta_{m-1}$ is used only through
+Lemma~\ref{lem:diag}, which gives $p,q<2$. Lemma~\ref{lem:clone} is a
+threshold version of the cloning step in the proofs of
+\cite[Lemma~17 and Theorem~22]{MunemasaNunezPonasso2026}. Those results
+assume that $G$ is a maximizer.
+\end{remark}
+
+\subsection{The fixed-diagonal principal bound}
+
+\begin{computation}[C1]\label{comp:principal}
+Evaluating~\eqref{eq:detB} over all partitions of $m$ for $1\le m\le13$ gives
+$b_m>12\,b_{m-1}$ for every $1\le m\le13$, and
+\[
+  b_{13}=d(4,3,3,3)=464\,194\,479\,587\,328=\tfrac{833}{48}\,\Uc .
+\]
+The values are $b_1,\dots,b_{13}=14$, $195$, $2700$, $37125$, $506250$,
+$6834375$, $91125000$, $1209323520$, $15963070464$, $209938563072$,
+$2749517955072$, $35838544379904$, $464194479587328$. The smallest ratio
+$b_m/(12b_{m-1})$ is $68/63\approx1.0794$, at $m=13$. (Finite exact arithmetic;
+see Section~\ref{sec:computation}.)
+\end{computation}
+
+\begin{proposition}[Fixed-diagonal principal bound]\label{prop:principal}
+For $0\le m\le13$, $\Delta_m=b_m$, and the maximum over $\cG_m$ is attained
+only by block matrices. In particular
+\[
+  12\,\Delta_{13}=5\,570\,333\,755\,047\,936=\tfrac{833}{4}\,\Uc<\Lc .
+\]
+\end{proposition}
+
+\begin{proof}
+We use induction on $m$. The cases $m=0$ and $m=1$ are clear:
+$\cG_1=\{(14)\}$ and $b_1=14$. Let $2\le m\le13$ and assume
+$\Delta_{m-1}=b_{m-1}$. Every $B(r)$ lies in $\cG_m$ (Lemma~\ref{lem:block}),
+so $\Delta_m\ge b_m$. Let $G\in\cG_m$ attain $\Delta_m$. By
+Computation~\ref{comp:principal},
+$\det G\ge b_m>12b_{m-1}=12\Delta_{m-1}$. If $G$ were not block,
+Lemma~\ref{lem:clone} would give $G'\in\cG_m$ with $\det G'>\Delta_m$, which
+is impossible. Hence $G$ is block, and $\Delta_m=\det G\le b_m$.
+\end{proof}
+
+\subsection{Reduction to one-row extensions}
+
+\begin{computation}[C2]\label{comp:shapes}
+Among the $135$ partitions of $14$, exactly eight have $d(r)>\Lc$. They are
+listed in Table~\ref{tab:high}, and $d(6,5,3)=\Lc$. Decreasing one part of
+one of these eight partitions by one (and discarding a zero part) yields
+exactly the ten partitions of $13$ listed in Table~\ref{tab:ext}.
+\end{computation}
+
+\begin{table}[ht]
+\centering
+\caption{The eight partitions $r$ of $14$ with $d(r)>\Lc$. Here
+$\Uc=2^{24}3^{13}$, and $v_2$ is the $2$-adic valuation of $d(r)$. The last
+column gives the obstruction used in Theorem~\ref{thm:exclusion}.}
+\label{tab:high}
+\begin{tabular}{lccl}
+\toprule
+Shape $r$ & $d(r)/\Uc$ & $v_2(d(r))$ & Obstruction\\
+\midrule
+$(5,5,4)$   & $225$       & $24$ & block energy (Lemma~\ref{lem:energy})\\
+$(6,4,4)$   & $224$       & $29$ & odd valuation (Lemma~\ref{lem:parity})\\
+$(5,4,4,1)$ & $224$       & $29$ & odd valuation\\
+$(4,4,4,2)$ & $224$       & $29$ & odd valuation\\
+$(4,4,3,3)$ & $224$       & $29$ & odd valuation\\
+$(5,3,3,3)$ & $3577/16$   & $20$ & block energy\\
+$(5,4,3,2)$ & $447/2$     & $23$ & odd valuation\\
+$(5,5,3,1)$ & $3573/16$   & $20$ & no admissible column\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}\label{prop:reduction}
+Suppose that some $G\in\cG_{14}$ that is not a block matrix satisfies
+$\det G>\Lc$. Then there are a partition $r$ of $13$ listed in
+Table~\ref{tab:ext} and a vector $x\in R^{13}$ such that
+\begin{equation}\label{eq:ext}
+  \widetilde G=\begin{pmatrix}B(r)&x\\x^*&14\end{pmatrix}\in\cG_{14}
+\end{equation}
+is not a block matrix and $\det\widetilde G>\Lc$.
+\end{proposition}
+
+\begin{proof}
+Let $\mathcal S$ be the set of non-block matrices in $\cG_{14}$ with
+determinant greater than $\Lc$. It is finite, since $\cG_{14}$ is finite,
+and nonempty by hypothesis. Choose $G\in\mathcal S$ of largest determinant.
+By Proposition~\ref{prop:principal}, $\det G>\Lc>12\Delta_{13}$, so
+Lemma~\ref{lem:clone} gives an index $k$ and $G'\in\cG_{14}$ with
+$G'_{\hat k}=G_{\hat k}$ and $\det G'>\det G>\Lc$. By the maximality of
+$\det G$, $G'\notin\mathcal S$. Since $\det G'>\Lc$, the matrix $G'$ must be
+block, of a shape $r'$ with $d(r')>\Lc$. By Computation~\ref{comp:shapes},
+$r'$ is one of the eight shapes in Table~\ref{tab:high}.
+
+The matrix $H:=G_{\hat k}=G'_{\hat k}$ is a principal submatrix of order $13$
+of a matrix permutation-similar to $B(r')$. Therefore $H$ is
+permutation-similar to $B(r)$, where $r$ is obtained from $r'$ by decreasing
+the part containing $k$ by one. By Computation~\ref{comp:shapes}, $r$ is one
+of the ten shapes in Table~\ref{tab:ext}. Conjugate $G$ by a permutation
+that moves index $k$ to the last position and maps $H$ to $B(r)$. The result
+has the form~\eqref{eq:ext} with $x\in R^{13}$. It has the same determinant
+as $G$ and, like $G$, is not a block matrix.
+\end{proof}
+
+Only $13\times13$ principal submatrices of the form $G_{\hat k}$, with $k$
+the index changed by the clone, enter this argument. Other principal
+submatrices of $G$ may well be non-block, and they never need to be
+enumerated. Since $G'$ is a clone, the deleted index lies in a block of
+$r'$ of size at least~$2$. This rules out two parent--deletion choices, but
+does not change the list of ten distinct shapes.
+
+\subsection{Finite classification of the extensions}
+
+Fix a partition $r$ of $13$ with blocks $I_1,\dots,I_s$ and put $H=B(r)$ and
+$t=\max_i d_i$.
+
+\begin{lemma}[Norm cap]\label{lem:cap}
+Let $x\in R^{13}$ be such that $\widetilde G$ in~\eqref{eq:ext} satisfies
+$\det\widetilde G>\Lc$. Then
+\begin{enumerate}
+\item $x^*H^{-1}x<14-\Lc/\det H$;
+\item $\|x\|^2\le C(r):=\Bigl\lfloor\dfrac{t\,(14\det H-\Lc)-1}{\det H}\Bigr\rfloor$;
+\item $\N(x_k)\le C(r)-12$ for every $k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By the Schur complement formula,
+$\det\widetilde G=\det H\,(14-x^*H^{-1}x)$, which gives~(1). The
+eigenvalues of $D(r)$ are $12$ and the $d_i$, and $H=D(r)-\one\one^*\preceq D(r)$.
+So the eigenvalues of the positive definite matrix $H$ lie in $(0,t]$, and
+$H^{-1}\succeq t^{-1}I$. Therefore
+$\|x\|^2\le t\,x^*H^{-1}x<t(14\det H-\Lc)/\det H$. Here $\|x\|^2=\sum_k\N(x_k)$
+and $\det H$ are positive integers, and $t(14\det H-\Lc)$ is an integer. For
+integers $N$, $A$ and $B>0$, the inequality $N<A/B$ is equivalent to
+$N\le\lfloor(A-1)/B\rfloor$, which gives~(2). Each of the other twelve
+entries has norm at least~$1$, which gives~(3).
+\end{proof}
+
+\begin{lemma}[Orbits and the block criterion]\label{lem:orbit}
+\leavevmode
+\begin{enumerate}
+\item Suppose $y\in R^{13}$ is obtained from $x$ by permuting entries within
+each block $I_i$. Then the matrices~\eqref{eq:ext} for $x$ and for $y$ are
+permutation-similar. In particular they have the same determinant, and one
+is block if and only if the other is.
+\item The matrix~\eqref{eq:ext} is a block matrix if and only if either
+$x_k=-1$ for all $k$, or there is exactly one $i$ with $x_k=2$ for
+$k\in I_i$ and $x_k=-1$ for $k\notin I_i$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) A permutation matrix $Q$ that preserves every block satisfies
+$QHQ^{\mathsf T}=H$. Conjugating~\eqref{eq:ext} by $\diag(Q,1)$ replaces $x$
+by $Qx$.
+
+(2) The two vectors described give $B(r,1)$ and $B(r)$ with block $i$
+enlarged by one, up to permutation. These are block matrices. Conversely,
+suppose $\widetilde G$ is block. Then $x\in\{-1,2\}^{13}$, and the
+$2$-graph of $\widetilde G$ is a disjoint union of cliques. Restricted to the
+old indices it is the $2$-graph of $H$, whose cliques are the blocks $I_i$.
+Let $K$ be the clique containing the new index. If $K$ contains an old index
+$u\in I_i$, it contains all of $I_i$, because $K$ is a connected component
+and $I_i$ is connected to $u$. It contains no index of another block, since
+such an index is joined to $u$ by the entry $-1$. Thus $K\setminus\{\text{new}\}$
+is empty or equal to a single block, which is the stated description of~$x$.
+\end{proof}
+
+\begin{computation}[C3]\label{comp:ext}
+For each $r$ in Table~\ref{tab:ext}, let
+$\mathcal A=\{z\in R:\N(z)\le C(r)-12\}$. It is found by scanning
+$a\equiv2$, $b\equiv0\pmod3$ with $|a|,|b|\le\lfloor\sqrt{2(C(r)-12)}\rfloor$.
+Fix a total order on $\mathcal A$. Enumerate every vector $x\in\mathcal A^{13}$
+whose entries are nondecreasing within each block $I_i$ and which satisfies
+$\|x\|^2\le C(r)$. For each such $x$, decide exactly whether
+\begin{equation}\label{eq:exacttest}
+  \det H\cdot\bigl(14\cdot12Ph-\mathcal N(x)\bigr)\ >\ \Lc\cdot12Ph,
+\end{equation}
+where $\mathcal N(x)$ is the integer numerator in~\eqref{eq:invB}. For each
+$x$ that passes, test the criterion of Lemma~\ref{lem:orbit}(2). The results
+are in Table~\ref{tab:ext}: $3\,337$ representatives in total, $28$ of which
+satisfy~\eqref{eq:exacttest}, and all $28$ satisfy the block criterion.
+\end{computation}
+
+\begin{table}[ht]
+\centering
+\caption{One-row extensions~\eqref{eq:ext} of the ten deletion shapes.
+$C(r)$ is the norm cap of Lemma~\ref{lem:cap}. ``Representatives'' counts
+vectors with entries nondecreasing within blocks (orbit representatives under
+Lemma~\ref{lem:orbit}(1)) and $\|x\|^2\le C(r)$.}
+\label{tab:ext}
+\begin{tabular}{lccccc}
+\toprule
+Shape $r$ & $\det B(r)/\Uc$ & $C(r)$ & Representatives & $\det\widetilde G>\Lc$ & \dots\ and non-block\\
+\midrule
+$(4,3,3,3)$ & $833/48$ & 27 & 231 & 4 & 0\\
+$(4,4,3,2)$ & $52/3$   & 27 & 226 & 4 & 0\\
+$(4,4,4,1)$ & $52/3$   & 27 & 200 & 4 & 0\\
+$(5,3,3,2)$ & $553/32$ & 29 & 582 & 3 & 0\\
+$(5,4,2,2)$ & $69/4$   & 28 & 561 & 2 & 0\\
+$(5,4,3,1)$ & $829/48$ & 29 & 498 & 3 & 0\\
+$(5,4,4)$   & $52/3$   & 30 & 285 & 4 & 0\\
+$(5,5,2,1)$ & $549/32$ & 27 & 193 & 1 & 0\\
+$(5,5,3)$   & $69/4$   & 28 & 281 & 2 & 0\\
+$(6,4,3)$   & $103/6$  & 30 & 280 & 1 & 0\\
+\midrule
+Total & & & 3\,337 & 28 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Coverage of Computation~\ref{comp:ext}]\label{prop:coverage}
+Let $r$ be in Table~\ref{tab:ext} and $x\in R^{13}$ with
+$\det\widetilde G>\Lc$. Then the orbit of $x$ under permutations within
+blocks contains a vector examined in Computation~\ref{comp:ext}.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:cap}(3) every entry of $x$ lies in $\mathcal A$. The scan
+range contains all of $\mathcal A$, because $|a|,|b|\le\sqrt{2\N(a+b\omega)}$.
+Sorting the entries of $x$ within each block in the fixed order of
+$\mathcal A$ gives a vector $y$ in the orbit of $x$, and
+$\|y\|^2=\|x\|^2\le C(r)$ by Lemma~\ref{lem:cap}(2). The enumeration lists
+exactly the vectors in $\mathcal A^{13}$ that are nondecreasing within
+blocks and have $\|\cdot\|^2\le C(r)$. Its only pruning discards partial
+vectors whose accumulated norm already forces $\|\cdot\|^2>C(r)$. So $y$ is
+examined. Finally, \eqref{eq:exacttest} is equivalent to
+$\det\widetilde G>\Lc$: multiply
+$\det\widetilde G=\det H\,(14-\mathcal N(x)/(12Ph))$ by $12Ph>0$.
+\end{proof}
+
+\begin{theorem}\label{thm:aboveblock}
+Every $G\in\cG_{14}$ with $\det G>\Lc$ is a block matrix whose shape is one
+of the eight partitions in Table~\ref{tab:high}.
+\end{theorem}
+
+\begin{proof}
+Suppose some non-block $G\in\cG_{14}$ has $\det G>\Lc$. Proposition~\ref{prop:reduction}
+gives $r$ and $x$ with $\widetilde G$ non-block and $\det\widetilde G>\Lc$.
+By Proposition~\ref{prop:coverage} and Lemma~\ref{lem:orbit}(1), a matrix
+permutation-similar to $\widetilde G$ was examined in
+Computation~\ref{comp:ext}. It has determinant above $\Lc$ and, like
+$\widetilde G$, it is not block. But every examined matrix above $\Lc$ is
+block, which is a contradiction. So $G$ is block of some shape $r$ with $d(r)=\det G>\Lc$,
+and Computation~\ref{comp:shapes} identifies~$r$.
+\end{proof}
+
+\subsection{Exclusion of the eight higher block shapes}
+
+For $k\ge1$ let
+$\Sigma_k:=\{(a-c)+(b-c)\omega:\ a,b,c\in\Z_{\ge0},\ a+b+c=k\}$. This is the
+set of sums of $k$ elements of $\mu_3$, since
+$a+b\omega+c\omega^2=(a-c)+(b-c)\omega$.
+
+\begin{lemma}[Column condition]\label{lem:column}
+Let $M\in\mu_3^{14\times14}$ with $MM^*=B(r)$. Then every column $x$ of $M$
+satisfies $x^*B(r)^{-1}x=1$. If $S_i\in\Sigma_{r_i}$ denotes the sum of the
+entries of $x$ in block $i$, then
+\begin{equation}\label{eq:column}
+  2Ph-3h\sum_i c_i\N(S_i)+12\,\N\Bigl(\sum_i c_iS_i\Bigr)=0 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+$M$ is invertible, and
+$M^*B(r)^{-1}M=M^*(M^*)^{-1}M^{-1}M=I$. The diagonal entries give
+$x^*B(r)^{-1}x=1$ for each column. Since $\|x\|^2=14$,
+formula~\eqref{eq:invB} turns this into
+$14Ph-3h\sum_ic_i\N(S_i)+12\N(\sum_ic_iS_i)=12Ph$, which
+is~\eqref{eq:column}.
+\end{proof}
+
+\begin{lemma}[Block energy]\label{lem:energy}
+Let $M\in\mu_3^{14\times14}$ with $MM^*=B(r)$, and let block $1$ have size
+$r_1$. Let $S_{1,j}$ be the block-$1$ sum of column~$j$. Then
+\[
+  \sum_{j=1}^{14}\N(S_{1,j})=\one^*B(r)_{I_1,I_1}\one=14r_1+2r_1(r_1-1).
+\]
+For $r_1=5$ this equals $110$.
+\end{lemma}
+
+\begin{proof}
+$\sum_j|S_{1,j}|^2=\sum_j\bigl|\sum_{i\in I_1}M_{ij}\bigr|^2=\one^*(MM^*)_{I_1,I_1}\one$.
+The block $(MM^*)_{I_1,I_1}$ has diagonal $14$ and off-diagonal entries $2$.
+\end{proof}
+
+\begin{computation}[C4]\label{comp:columns}
+For $r\in\{(5,5,4),(5,3,3,3),(5,5,3,1)\}$, with block $1$ of size $5$, every
+tuple $(S_1,\dots,S_s)\in\Sigma_{r_1}\times\dots\times\Sigma_{r_s}$ was tested
+against~\eqref{eq:column}. For $(5,5,4)$ exactly $15$ tuples satisfy it, and
+all have $\N(S_1)\le7$. For $(5,3,3,3)$ exactly $108$ do, all with
+$\N(S_1)\le7$. For $(5,5,3,1)$ none does.
+\end{computation}
+
+Since $\Sigma_k$ is listed completely by the pairs $(a,b)$ with $a+b\le k$,
+the product in Computation~\ref{comp:columns} is finite and is enumerated in
+full. By Lemma~\ref{lem:column}, the block sums of every column of a
+hypothetical $M$ form one of the tested tuples. So no covering argument
+beyond Lemma~\ref{lem:column} is needed.
+
+\begin{theorem}\label{thm:exclusion}
+There is no $M\in\mu_3^{14\times14}$ such that $MM^*$ is a block matrix whose
+shape is in Table~\ref{tab:high}.
+\end{theorem}
+
+\begin{proof}
+Suppose $\Pi MM^*\Pi^{\mathsf T}=B(r)$ with $r$ in Table~\ref{tab:high}.
+Replace $M$ by $\Pi M$, whose entries are still in $\mu_3$. Then
+$MM^*=B(r)$ and $d(r)=|\det M|^2=\N(\det M)$ with $0\ne\det M\in\Zw$. By
+Lemma~\ref{lem:parity}, $v_2(d(r))$ is even. This excludes the five shapes
+of Table~\ref{tab:high} with $v_2=29$ or $23$. For $(5,5,3,1)$,
+Lemma~\ref{lem:column} and Computation~\ref{comp:columns} show that $M$ can
+have no column at all, which is absurd. For $(5,5,4)$ and $(5,3,3,3)$,
+Lemma~\ref{lem:column} and Computation~\ref{comp:columns} give
+$\N(S_{1,j})\le7$ for each of the $14$ columns. Hence
+$\sum_j\N(S_{1,j})\le98<110$, contradicting Lemma~\ref{lem:energy}.
+\end{proof}
+
+The argument uses only the row Gram matrix $MM^*$ and the fact that the
+columns of $M$ have entries in $\mu_3$. It makes no assumption on $M^*M$.
+
+\subsection{Proof of the upper bound}
+Let $M\in\mu_3^{14\times14}$. If $M$ is singular there is nothing to prove.
+Otherwise, Lemma~\ref{lem:normalize} gives $P$ with
+$G=(PM)(PM)^*\in\cG_{14}$ and $\det G=|\det M|^2$. If $\det G>\Lc$, then by
+Theorem~\ref{thm:aboveblock} $G$ is a block matrix with shape in
+Table~\ref{tab:high}. This contradicts Theorem~\ref{thm:exclusion} applied
+to $PM\in\mu_3^{14\times14}$. Hence $|\det M|^2\le\Lc$.\qed
+
+% ---------------------------------------------------------------------------
+\section{The witness}\label{sec:witness}
+
+A matrix with $|\det|^2=\Lc$ appears in
+\cite[App.~B.3]{NunezPonassoThesis}, from Wagner's search (see
+Section~\ref{sec:intro}). We use instead the balanced, symmetric
+representative of Munemasa and N\'u\~nez Ponasso
+\cite[\S4]{MunemasaNunezPonasso2026}, who give the following matrix in
+logarithmic form. The entry $e_{ij}$ stands for
+$\omega^{e_{ij}}$, and the rules mark their partition $(6,5,3)$:
+\begin{equation}\label{eq:M14}
+M_{14}=\bigl(\omega^{e_{ij}}\bigr),\qquad
+(e_{ij})=\left[\begin{array}{*{6}{c}|*{5}{c}|*{3}{c}}
+0&0&0&1&0&0&2&2&0&1&1&1&1&0\\
+0&0&1&0&0&0&2&1&1&0&2&1&0&1\\
+0&1&0&0&0&0&1&2&1&2&0&0&1&1\\
+1&0&0&2&0&0&1&1&2&2&2&1&1&2\\
+0&0&0&0&1&2&1&2&2&1&2&1&2&1\\
+0&0&0&0&2&1&2&1&2&2&1&2&1&1\\ \hline
+2&2&1&1&1&2&0&1&0&2&0&1&1&1\\
+2&1&2&1&2&1&1&0&0&0&2&1&1&1\\
+0&1&1&2&2&2&0&0&2&0&0&1&1&0\\
+1&0&2&2&1&2&2&0&0&0&0&0&1&1\\
+1&2&0&2&2&1&0&2&0&0&0&1&0&1\\ \hline
+1&1&0&1&1&2&1&1&1&0&1&2&0&0\\
+1&0&1&1&2&1&1&1&1&1&0&0&2&0\\
+0&1&1&2&1&1&1&1&0&1&1&0&0&2
+\end{array}\right].
+\end{equation}
+The matrix is symmetric, and every row and column has exponent sum
+$\equiv0\pmod3$.
+
+\begin{proposition}\label{prop:witness}
+$M_{14}M_{14}^*=B(6,5,3)$ and $|\det M_{14}|^2=\Lc$.
+\end{proposition}
+
+\begin{proof}
+For rows $u,v$ of~\eqref{eq:M14} with exponent rows $(e_{uj})$ and
+$(e_{vj})$, let $a,b,c$ count the indices $j$ with
+$e_{uj}-e_{vj}\equiv0,1,2\pmod 3$. The $(u,v)$ entry of
+$M_{14}M_{14}^*$ is $(a-c)+(b-c)\omega$. For all $196$ ordered pairs, a
+direct count gives $b=c$ and $a-c=14$, $2$ or $-1$, according as $u=v$, $u$
+and $v$ lie in the same part of $(6,5,3)$, or they lie in different parts.
+This is $B(6,5,3)$. By~\eqref{eq:detB}, with $d_i=30,27,21$,
+\[
+  d(6,5,3)=12^{11}\cdot30\cdot27\cdot21\cdot\Bigl(1-\tfrac{6}{30}-\tfrac{5}{27}-\tfrac{3}{21}\Bigr)
+  =12^{11}\cdot17010\cdot\tfrac{446}{945}=12^{11}\cdot8028 ,
+\]
+and $12^{11}\cdot8028=2^{22}3^{11}\cdot2^2\cdot3^2\cdot223=\Lc$.
+\end{proof}
+
+As a further check, exact elimination over $\Q(\omega)$ gives
+$\det M_{14}=-68\,677\,632-83\,607\,552\,\omega$. Its norm
+$68677632^2-68677632\cdot83607552+83607552^2$ equals $\Lc$. Together with the
+upper bound of Section~\ref{sec:proof}, Proposition~\ref{prop:witness}
+completes the proof of the Main Theorem. Finally,
+$\Lc=(2^{12}3^6)^2\cdot3\cdot223=(2^{12}3^6)^2\cdot669$.
+
+% ---------------------------------------------------------------------------
+\section{Computational verification}\label{sec:computation}
+
+The proof uses four finite computations (C1--C4) and the witness check of
+Proposition~\ref{prop:witness} (W). Each is a finite exact calculation
+whose input is fixed by the text. The arguments that these calculations
+cover all cases are Propositions~\ref{prop:principal},
+\ref{prop:reduction} and~\ref{prop:coverage}, and the remark after
+Computation~\ref{comp:columns}. Those arguments are proved above and are not
+delegated to the programs.
+
+\subsection{Programs}
+Three Python programs perform these checks. All arithmetic is in Python
+integers, \texttt{fractions.Fraction}, or (in one sweep) NumPy 64-bit
+integers with an overflow guard, and no floating point is used in any
+decision. \texttt{audit\_det14.py} asserts the conclusions of C1--C4 and W:
+the inequalities and the value of $b_{13}$, the counts $135$, $8$ and $10$,
+the totals $3\,337$ and $28$ with no non-block extension above $\Lc$, and
+the tuple counts $15$, $108$ and $0$ with the bound $\N(S_1)\le7$. It prints
+the per-shape counts of Table~\ref{tab:ext}. The other two programs assert the absence of
+non-block extensions above $\Lc$ (and \texttt{verify\_independent.py} also
+asserts the column-energy inequalities), and they print the remaining counts.
+These printed counts are compared with the recorded outputs. All three refuse
+to run with assertions disabled.
+
+\begin{enumerate}
+\item \texttt{audit\_det14.py} (standard library) is the discovery verifier.
+It uses formulas~\eqref{eq:detB}--\eqref{eq:invB} and performs C1--C4 as
+stated in Section~\ref{sec:proof} and W as stated in
+Section~\ref{sec:witness}. It enumerates the orbit
+representatives of Computation~\ref{comp:ext} block by block, as multisets.
+\item \texttt{verify\_independent.py} (standard library) does not import
+the first program, and it avoids the block formulas. Determinants are
+computed by Bareiss elimination, and $x^*H^{-1}x$ through the full integer
+adjugate of $H$. In C3 it uses a different and weaker norm cap. By
+Gershgorin's theorem, $\lambda_{\max}(H)$ is at most the largest absolute
+row sum, and this replaces $t$ in Lemma~\ref{lem:cap}. The cap therefore
+admits more vectors: $11\,390$ representatives instead of $3\,337$, with the
+same $28$ extensions above $\Lc$, all block. In C4 it enumerates block-sum tuples and tests
+$x^*\operatorname{adj}(B)\,x=\det B$, evaluated as an integer quadratic form
+in the coordinates of $x$ with respect to $\{1,\omega\}$. It checks W both by the Gram
+determinant and through the $28\times28$ integer matrix of $M_{14}$ acting on
+$\Zw^{14}\cong\Z^{28}$, whose determinant is $\N(\det M_{14})$. As a control,
+a duplicated row gives determinant~$0$.
+\item \texttt{verify\_labeled.py} (with NumPy for C4) uses no within-block
+permutation reduction in C3. For C1 it evaluates the partitions of $13$ and
+$14$ only. For C3 it builds labeled vectors coordinate by coordinate. Each
+coordinate is bounded through Cauchy--Schwarz in the $H$-inner product:
+\[
+  \N(x_k)\le(e_k^{\mathsf T}He_k)\,x^*H^{-1}x<14\,(14-\Lc/\det H).
+\]
+Prefixes are
+pruned by the exact condition $x_{[k]}^*H_{[k]}^{-1}x_{[k]}<14-\Lc/\det H$
+for the leading principal submatrix $H_{[k]}$. This condition is necessary
+because the left side is nondecreasing in $k$ (Schur complement). The
+search visits $4\,102$ prefix nodes, counting the empty starting prefix of
+each of the ten shapes, and finds $28$ labeled leaves above $\Lc$, none
+non-block. For C4 it sweeps all $3^{13}$ columns whose first entry is $1$.
+This fixes a global phase and involves no loss, since multiplying a column
+by an element of $\mu_3$ preserves~\eqref{eq:column} and $\N(S_1)$. The sweep uses
+the integer adjugate of $B(r)$, with an explicit bound excluding signed
+64-bit overflow. For $(5,5,4)$ it finds $900$ admissible labeled columns with $\N(S_1)=1$
+and $2000$ with $\N(S_1)=7$. For $(5,3,3,3)$ it finds $4860$ and $540$,
+respectively. For $(5,5,3,1)$ it finds none. It reads $M_{14}$
+from a saved text rendering of \cite{MunemasaNunezPonasso2026} and repeats W.
+\end{enumerate}
+
+Three exact implementations check the main exclusions by complementary
+enumerations. Their counting units differ, and the counts are not
+interchangeable. In C1, the first two programs evaluate every partition of
+each $m$ with $1\le m\le13$, while \texttt{verify\_labeled.py} evaluates orders $13$
+and $14$ only. In C3, \texttt{audit\_det14.py} counts $3\,337$ orbit
+representatives under the tight cap $C(r)$; \texttt{verify\_independent.py}
+counts $11\,390$ representatives under the looser Gershgorin cap; and
+\texttt{verify\_labeled.py} counts $4\,102$ prefix nodes of a labeled search
+(including the $10$ empty starting prefixes). All three find the same $28$
+extensions above $\Lc$, all block. Each of these $28$ vectors is constant on
+every old block, so its orbit under within-block permutations has size one.
+In C4 the first two programs count block-sum tuples ($15$, $108$ and $0$),
+whereas \texttt{verify\_labeled.py} counts labeled columns with first
+entry~$1$. Their independence is one of method, not of authorship: all three
+were written with GPT models (see the Acknowledgments). Agreement among them would not rule out
+a modelling error that they share. This is why each covering argument is
+proved in the text. A separate audit, with its own code, re-enumerated C3
+without orbit reduction and found $99\,434$ labeled vectors, falling into
+exactly the $3\,337$ orbits of Table~\ref{tab:ext}. It also repeated the C4
+sweeps. Those audit scripts are not part of the ancillary bundle.
+
+\subsection{Commands, environment and hashes}
+The ancillary bundle contains the three programs, their recorded outputs, a
+manifest, a README, and the saved text rendering of
+\cite{MunemasaNunezPonasso2026} that \texttt{verify\_labeled.py} reads for W,
+with an attribution file (that paper is licensed CC~BY-SA~4.0). The programs
+sit in the directory layout they expect, so no file needs editing. From
+\texttt{bundle/aip/discovery/experiments/EXP-20261128-det14/} they are run as
+\begin{verbatim}
+python audit_det14.py
+python verify_independent.py
+python verify_labeled.py
+\end{verbatim}
+and \texttt{verify\_labeled.py} then finds the rendering at
+\texttt{bundle/aip/raw/2026-11/}. The recorded runs used CPython~3.12.14 with
+NumPy~2.3.5 on Windows (2026-11-28). All three exited with status~$0$ in under
+three seconds each. A replay from a clean unpack of the bundle, under
+CPython~3.14.9 with NumPy~2.5.5 on Windows~11, including the full labeled
+column sweep, also exited with status~$0$ for all three programs and produced
+identical output, apart from line endings and timing lines. The SHA-256
+hashes of the programs are as follows (each hash is split over two lines):
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+\texttt{audit\_det14.py} & \texttt{438b96c347e43f99a902de42efffc6b2}\\
+ & \texttt{87fe2cb04f75e6263ba0a11833f197b0}\\
+\texttt{verify\_independent.py} & \texttt{397b1b63e5af9768e3352602b7ba7793}\\
+ & \texttt{ac127f9e9520c955817ea2bab40bd4e3}\\
+\texttt{verify\_labeled.py} & \texttt{2b2f41f7b6ace2e444096c0dd90a8ec0}\\
+ & \texttt{89ab6567063f47d3d72b81157deaba8b}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The README lists the hashes of the recorded outputs, and of the outputs
+normalized by removing their timing lines, so that a new run can be
+compared byte for byte.
+
+% ---------------------------------------------------------------------------
+\section{Remarks}\label{sec:remarks}
+
+\subsection*{What the method uses}
+The structural steps (Lemmas~\ref{lem:diag} and~\ref{lem:clone},
+Propositions~\ref{prop:principal} and~\ref{prop:reduction}) use, in
+particular, the following properties: the diagonal is fixed at $14$; the
+off-diagonal alphabet $R$ satisfies Lemma~\ref{lem:small}, that is,
+$\{z\in R:|z|\le2\}=\{-1,2\}$; the elements $-1$ and $2$ lie in $R$, so that,
+with Lemma~\ref{lem:block}, the block matrices $B(r)$ lie in $\cG_m$ and the
+clone entry $2$ is available; the alphabet has only finitely many elements in the bounded disc
+$|z|<14$, so that $\cG_m$ is finite and Proposition~\ref{prop:reduction} can
+choose a largest non-block counterexample; and the numerical inequalities
+$b_m>12b_{m-1}$ for $m\le13$ and $12\Delta_{13}<\Lc$ hold. For other
+orders $n\equiv2\pmod3$, the analogous inequalities would have to be checked afresh. The finite parts are specific
+to $n=14$: the list of shapes above the witness value, the extension
+enumeration and the two column obstructions. We make no claim about other
+orders.
+
+\subsection*{What the method does not give}
+The proof determines the maximum but does not classify the matrices that
+attain it. Section~\ref{sec:proof} shows that every relaxed matrix with
+determinant strictly greater than $\Lc$ is block. Its enumeration does not
+address matrices of determinant exactly $\Lc$. Equality-case
+classification, and the automorphism group of $M_{14}$, are not treated here.
+
+\subsection*{Open cases}
+Dong's preprint \cite{Dong2026} settles order~$15$. After this paper and
+Dong's, $16$ is the smallest order still marked unproved in
+\cite[Table~1]{MunemasaNunezPonasso2026} (version~1). Orders $16$, $17$, $19$ and $20$ are all
+marked there as lacking a maximality proof, while at $n=18$ the Hadamard
+bound is attained (ratio $R=1$ in that table). The next order with $n\equiv2\pmod 3$ is $17$, where
+\cite[Theorem~2]{MunemasaNunezPonasso2026} again gives an Ehlich-type upper
+bound. Whether the present approach scales to it is open. The number of
+block shapes above the best known value, and the size of the extension
+enumeration, would both have to be determined.
+
+\subsection*{Formal verification and review status}
+The Main Theorem is formalized in Lean~4.36.0 with pinned mathlib.
+In the namespace \texttt{ResearchMath.Det14},
+\texttt{det14\_upper} proves the bound for every complex $14\times14$
+matrix whose entries satisfy $z^3=1$, \texttt{det14\_attained} proves
+attainment, and \texttt{det14\_max} states that
+$223\cdot2^{24}\cdot3^{13}$ is the greatest squared determinant modulus.
+Attainment uses the displayed $M_{14}$ (\texttt{M14}) and
+\texttt{normSq\_det\_M14}. These declarations depend only on
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+Build, compiled axiom audit, import coverage, per-module \texttt{leanchecker},
+root replay and continuous integration pass at revision
+\texttt{\detokenize{e7c3c9eb74800897c93b0c6015cf47c437049fbd}}.
+Neither \texttt{sorry} nor \texttt{native\_decide} is used.
+The accompanying source archive supplies the toolchain pin, dependency
+manifest and reproduction instructions.
+
+Separate AI-model reviews by Claude Fable~5.2 and GPT-6.2 Astra checked
+the correspondence between the formal statements and the manuscript.
+Formal verification does not establish priority or novelty;
+external peer review is pending.
+
+% ---------------------------------------------------------------------------
+\section*{Acknowledgments}
+The author designed and directed an agentic multi-agent system (MAS) for mathematical research,
+orchestrated through Hermes, with GitHub used to maintain versioned proofs,
+code, source records and review reports. The workflow assigned separate
+agents to proof development, adversarial review, literature research,
+manuscript preparation and computational verification, with explicit task
+handoffs and reproducible exact-arithmetic checks.
+
+The argument was developed with OpenAI GPT-6.2 Astra. Anthropic Claude
+Fable~5.2 conducted an initial assessment without access to the candidate
+proof by instruction, followed by a full proof audit, and later reviewed
+the manuscript. Anthropic Claude Opus~5.5 replayed the original programs,
+prepared the manuscript, and independently re-implemented the finite checks
+from the manuscript alone ($122$ checks, reproducing every computed value).
+The three programs in Section~\ref{sec:computation} were written with GPT.
+GPT-6.2 Astra reviewed the manuscript for fidelity and claims. Literature
+searches were conducted with Claude Opus and GPT Astra.
+
+The author's contribution was the design and direction of the research
+workflow; the author has not independently verified the mathematics.
+The model reviews are internal checks, not independent human review.
+The Lean~4 formalization was developed through the same system.
+GPT-6.2 Astra produced most formal proofs, including exclusion, normalization
+and attainment; GPT Sol wrote finite evaluators. Claude Opus~5.5 wrote
+the target statements, supporting lemmas and final assembly, and managed
+integration and checking. Claude Fable~5.2 contributed bridge lemmas.
+The statement reviews are described above.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
