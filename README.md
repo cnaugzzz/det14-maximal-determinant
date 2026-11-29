@@ -1,39 +1,31 @@
 # The maximal determinant of order 14 over the third roots of unity
 
-**Version: 2026-11-28, formalized edition. Computer-assisted proof with a complete Lean 4 formalization of the upper bound and attainment; external review is pending.**
+Let $M$ range over all $14\times14$ complex matrices whose entries satisfy $z^3=1$. The greatest possible value of $|\det M|^2$ is
 
-This manuscript presents a proposed matching upper bound for the known order-14 determinant over the third roots of unity:
+$$223\cdot 2^{24}\cdot 3^{13}.$$
 
-`max |det M|² = 223 · 2²⁴ · 3¹³`, equivalently `max |det M| = 2¹² · 3⁶ · √669`.
+Guillermo Núñez Ponasso's dissertation credits Adam Zsolt Wagner's search for a matrix attaining this value. Akihiro Munemasa and Guillermo Núñez Ponasso later displayed a witness and gave an upper bound of $225\cdot 2^{24}\cdot 3^{13}$. The two published matrices agree after row and column permutations and multiplication of columns by cube roots of unity. The [entry-by-entry check](verification/witness_equivalence.py) gives the permutations and phases. The contribution here is the matching upper bound. Together with the known witness, it determines the exact maximum. [Dissertation](https://arxiv.org/abs/2404.09040) · [Munemasa and Núñez Ponasso, §4 and Table 1](https://arxiv.org/abs/2611.27591)
 
-The known attaining matrix and determinant value are credited to prior work. The proposed new contribution is the matching upper bound. The manuscript explains the reduction and finite coverage arguments; the supplementary programs perform exact computations. Internal AI review and successful computations do not establish external acceptance or priority.
+**[Read the revised paper](det14.pdf) · [Inspect the theorem in Lean](lean/ResearchMath/Problems/Det14/Main.lean#L90) · [Replay the verification](lean/README.md#reproduce)**
 
-## Files
+## The argument
 
-- `det14.pdf`: public manuscript by Colin Naugle.
-- `det14.tex` and `refs.bib`: reproducible LaTeX source and bibliography.
-- `ancillary.zip`: portable public supplement with exact verifiers and expected outputs.
-- `lean-source.zip`: pinned Lean sources, build manifest and verification instructions.
-- `SHA256SUMS`: hashes of all release artifacts, including the Lean source archive.
+Write $G=MM^*$, so $\det G=|\det M|^2$. Row normalization places the Gram matrix of a nonsingular $M$ in a larger class that is easier to study. The main step proves that *every* matrix in that class above the candidate value has one of eight block forms, up to a simultaneous permutation of its rows and columns. Knowing only the largest determinant in the larger class would leave other possible counterexamples. The proof excludes all eight forms as Gram matrices of third-root matrices. [Above-threshold reduction](lean/ResearchMath/Problems/Det14/AboveBlock.lean#L151) · [Eight block shapes](lean/ResearchMath/Problems/Det14/C2.lean#L14) · [Exclusion](lean/ResearchMath/Problems/Det14/Main.lean#L18)
 
-Build the PDF using Tectonic or a standard LaTeX/BibTeX toolchain. Unpack the supplement and follow its README to replay the programs. Pin this version when citing or checking it; later corrections will be recorded explicitly.
+| Formal declaration | What it establishes |
+| --- | --- |
+| [`det14_upper`](lean/ResearchMath/Problems/Det14/Main.lean#L73) | The inequality holds for every complex matrix indexed by `Fin 14` in both dimensions with entries cubing to one. |
+| [`det14_attained`](lean/ResearchMath/Problems/Det14/Main.lean#L85) | The [displayed matrix](lean/ResearchMath/Problems/Det14/Witness.lean#L12) satisfies the entry condition and [attains the bound](lean/ResearchMath/Problems/Det14/Witness.lean#L99). |
+| [`det14_max`](lean/ResearchMath/Problems/Det14/Main.lean#L90) | The stated number is the greatest member of the set of squared determinant moduli. |
 
-## AI contribution and formalization
+## Sources and verification
 
-Colin Naugle designed and directed a multi-agent research system using Hermes and GitHub. GPT and Claude agents contributed proof development, separate review passes, literature work, writing and computational verification. The manuscript gives the substantive roles and limits of human checking. For the Lean formalization, GPT-6.2 Astra produced most proofs, including exclusion, normalization and attainment; GPT Sol wrote finite evaluators. Claude Opus 5.5 wrote target statements, several supporting lemmas and the final assembly, and coordinated integration and verification. Claude Fable 5.2 contributed bridge lemmas. Fable and Astra conducted separate AI-model statement reviews.
+A [verification record for this edition](verification.md) includes a separately stated version of the maximum and a replay with the external Nanoda kernel. The [browsable Lean project](lean/) and [downloadable archive](lean-source.zip) contain the same files. They pin Lean 4.36.0 and mathlib revision `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The [replay instructions](lean/README.md#reproduce) cover the build, kernel replay and compiled axiom audit. The recorded checks on source revision `e7c3c9eb74800897c93b0c6015cf47c437049fbd` passed. The audit found only `propext`, `Classical.choice` and `Quot.sound` for the main results. [Source manifest](lean/SOURCE.json) · [Release hashes](SHA256SUMS)
 
-The upper bound and attainment are formalized in Lean 4.36.0 with mathlib pinned to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The entry point is `ResearchMath/Problems/Det14/Main.lean`, namespace `ResearchMath.Det14`:
+The [Python supplement](ancillary.zip) provides three exact-computation programs and expected outputs. It is the frozen supplement to the [28 November edition](https://github.com/cnaugzzz/det14-maximal-determinant/blob/ffcbee3718513473ae963d481f75f6cdc56b6c84/det14.pdf). Its section and computation numbers refer to that edition. The labels `CANDIDATE_PROOF` and `No proof kernel` in the original run manifest describe the Python checks, which preceded the Lean formalization. C1–C4 denote the finite checks, and W denotes evaluation of the attaining matrix. The revised manuscript can be built with Tectonic or a LaTeX/BibTeX toolchain. [LaTeX source](det14.tex) · [Bibliography](refs.bib)
 
-- `det14_upper`: every 14×14 complex matrix with entries satisfying `z^3 = 1` has `Complex.normSq M.det ≤ 223 * 2^24 * 3^13`.
-- `det14_attained`: a matrix with those entries attains equality. Its witness is the displayed known matrix `M14`, whose squared determinant modulus is evaluated by `normSq_det_M14`.
-- `det14_max`: that constant is the greatest value of **squared** determinant modulus. The unsquared maximum is `2^12 * 3^6 * sqrt(669)`.
+## Revision and authorship
 
-The accepted source revision is `e7c3c9eb74800897c93b0c6015cf47c437049fbd`; the sanitized archive has SHA-256 `44575fcafe54caea2df83780e711a82b176bcd16bb5c4bbbc7fbc13172079178`. Build, compiled axiom audit, import coverage, per-module `leanchecker` and exact root replay passed on that revision, followed by Lean CI run `46185482583` (a private CI record). The public archive supplies the reproducible sources and check commands; readers do not need access to the private repository. The main declarations depend only on `propext`, `Classical.choice` and `Quot.sound`; no admitted proofs or `native_decide` are used. See `lean-source.zip` for the commands and pins. Separate AI-model reviews by Claude Fable 5.2 and GPT-6.2 Astra checked correspondence to the manuscript. Three C4 finite-evaluation lemmas locally increase the elaborator heartbeat limit; this affects elaboration time, while the resulting proofs are still checked by the kernel.
+**29 November 2026.** The previous edition described Dong's order-15 claim as settled and identified 16 as the next open order. This edition withdraws both statements. The order-14 proof is independent of Dong's order-15 argument. The revision explains the proof alongside the existing formalization.
 
-This verification establishes the formal statements under Lean's standard foundations. It does not establish priority or novelty and is not external human peer review.
-
-## Status and attribution
-
-The supplement preserves attribution to the original sources and includes reproducible verification instructions. The known attaining matrix and determinant value are not claimed as new.
-
-Please report specific mathematical gaps, reproducibility problems, missing attribution or earlier solutions through the repository's issue tracker. A public version provides an inspectable dated record; it does not by itself establish mathematical correctness or priority over earlier work.
+Colin Naugle designed and directed the research workflow. GPT and Claude agents developed the argument, wrote the formalization, performed internal reviews and assisted with both editions of the manuscript. Colin has not independently verified the mathematics. The formal statements can be checked with the published sources. External human peer review remains pending.

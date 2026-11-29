@@ -8,7 +8,7 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={The maximal determinant of order 14 over the third roots of unity},pdfauthor={Colin Naugle},pdfsubject={Computer-assisted proof; expert review requested}}
+\hypersetup{pdftitle={The maximal determinant of order 14 over the third roots of unity},pdfauthor={Colin Naugle},pdfsubject={Computer-assisted proof; Lean 4 formalization; unrefereed manuscript}}
 \setlength{\emergencystretch}{2em}
 
 
@@ -39,123 +39,39 @@
 
 \title{The maximal determinant of order 14 over the third roots of unity}
 \author{Colin Naugle}
-\date{November 28, 2026}
+\date{November 29, 2026}
 \subjclass[2020]{Primary 15A15; Secondary 05B20, 11C20}
 \keywords{Maximal determinant, roots of unity, Eisenstein integers, Gram matrix, computer-assisted proof}
 
 \begin{document}
 
 \begin{abstract}
-Let $\omega$ be a primitive cube root of unity. We prove that every
-$14\times14$ matrix $M$ with entries in $\{1,\omega,\omega^2\}$ satisfies
-$|\det M|^2\le 223\cdot2^{24}\cdot3^{13}=5\,964\,871\,199\,883\,264$, and that
-equality holds for a known matrix. The value and an attaining matrix go back
-to N\'u\~nez Ponasso's 2023 dissertation and a search by Adam Zsolt Wagner; we use the matrix $M_{14}$ displayed by Munemasa and N\'u\~nez
-Ponasso. Hence the maximal value of $|\det M|$ at order $14$ over the third roots
-of unity is $2^{12}\cdot3^{6}\sqrt{669}$. The previously known bounds were
-$223\cdot2^{24}\cdot3^{13}\le\max|\det M|^2\le225\cdot2^{24}\cdot3^{13}$. The proof
-works in the relaxed class of Hermitian positive definite matrices with
-diagonal $14$ and off-diagonal entries in $2+3\Zw$, which contains the
-normalized Gram matrix of a nonsingular matrix. A threshold form of Ehlich's
-cloning argument shows that any non-block matrix in this class whose
-determinant exceeds twelve times the maximum determinant of a $13\times13$
-matrix in the fixed-diagonal-$14$ relaxation can be strictly improved by
-changing one row and column. It therefore suffices to test a largest
-hypothetical non-block counterexample, and up to a permutation such a matrix
-is a one-row extension of one of ten block matrices of order~$13$. A finite exact
-enumeration shows that every such extension above the witness value is a
-block matrix. The eight block shapes with larger determinant are then
-excluded by the parity of the $2$-adic valuation of Eisenstein norms and by a
-column-energy condition. The finite steps are computer-assisted and use
-exact integer arithmetic. Three exact implementations check the main
-exclusions by complementary enumerations, and each covering argument is
-proved in the text. The Main Theorem is also formalized in Lean~4.
+Let $\omega$ be a primitive cube root of unity. The largest value of
+$|\det M|^2$ for a $14\times14$ matrix with entries in $\{1,\omega,\omega^2\}$
+is $223\cdot 2^{24}3^{13}$. A matrix with this value was already known from
+work of N\'u\~nez Ponasso and a search by Adam Zsolt Wagner. The contribution
+here is the matching upper bound. In the relaxation of Munemasa and
+N\'u\~nez Ponasso, eight block shapes have determinant larger than the
+witness value. A strict form of row cloning and a finite calculation show
+that these exhaust the possibilities above the witness. None can be the Gram
+matrix of a cube-root matrix: five fail an Eisenstein-norm parity condition
+and the remaining three fail conditions on their columns. The upper bound
+and attainment have been formalized in Lean~4.
 \end{abstract}
-
 \maketitle
 \pagestyle{plain}
 
-% ---------------------------------------------------------------------------
-\section{Introduction}\label{sec:intro}
-
-Let $\omega=e^{2\pi i/3}$ and $\mu_3=\{1,\omega,\omega^2\}$. For $n\ge1$
-consider
-\[
-  \gamma_3(n)^2=\max\bigl\{|\det M|^2:\ M\in\mu_3^{n\times n}\bigr\}.
-\]
-This is the analogue over the third roots of unity of Hadamard's maximal
-determinant problem for $\pm1$ matrices. Hadamard's inequality
-$|\det M|^2\le n^n$ holds for every matrix with entries in the closed complex
-unit disc, with equality exactly when $MM^*=nI_n$~\cite{Hadamard1893}. For $\pm1$
-matrices of odd order Barba proved $|\det M|^2\le(2n-1)(n-1)^{n-1}$
-\cite{Barba1933}. For $n\equiv2\pmod 4$ there is the bound of Ehlich and
-Wojtas \cite{Ehlich1964,Wojtas1964}. For $n\equiv3\pmod4$, Ehlich maximized
-the determinant over a finite set of positive definite integer matrices with
-prescribed diagonal and off-diagonal entries in $3+4\Z$. The maximizers are
-block matrices, and this yields a sharper bound (see the accounts
-in~\cite[\S\S1,3]{MunemasaNunezPonasso2026} and \cite[\S1.1]{Dong2026}). Block
-matrices of this kind are called \emph{Ehlich-type} block matrices. Browne, Egan, Hegarty and \'O~Cath\'ain survey the
-real problem~\cite{BrowneEganHegartyOCathain2021}.
-
-Cohn studied the problem over the fourth roots of
-unity~\cite{Cohn1996}. N\'u\~nez Ponasso extended it to arbitrary roots of
-unity, proving a generalized Barba bound and giving constructions
-\cite{NunezPonasso2025,NunezPonassoThesis}. For $\mu_3$ he certified the
-maximal determinant for every order $n<14$
-\cite[Abstract and \S4]{NunezPonasso2025}. For orders $5$, $8$ and $11$ he
-used a backtracking search over putative Gram matrices that extends methods
-developed for the real problem
-\cite{MoyssiadisKounias1982,ChadjipantelisKouniasMoyssiadis1987,Orrick2005}
-(see \cite[\S4.3]{NunezPonasso2025}).
-His Table~1 lists the order-$14$ value $|\det|^2/3^{13}=2^{24}\cdot223$ as the
-largest known value, with no proof of maximality.
-
-The value and a matrix attaining it go back to his 2023
-dissertation~\cite[\S5.3.3 and App.~B.3]{NunezPonassoThesis}. There they are
-credited to a greedy search proposed by Adam Zsolt Wagner, who ``reported
-matrices of large determinant at orders $n\in\{11,14,15,16\}$''
-\cite[p.~151]{NunezPonassoThesis}. In Table~5.2 of the dissertation the
-entry $2^{24}\times223$ is marked `??', a symbol that ``is used to indicate
-that we currently have no certificate of maximality of the given
-determinant'' \cite[p.~150]{NunezPonassoThesis}.
-
-Munemasa and N\'u\~nez Ponasso \cite{MunemasaNunezPonasso2026} carried
-Ehlich's method over to $\mu_3$ for orders $n\equiv2\pmod3$. After normalizing
-the rows, every Gram matrix of a nonsingular matrix lies in a finite set
-$\cG_n$ of positive definite Hermitian matrices with diagonal~$n$ and
-off-diagonal entries in $2+3\Zw$
-\cite[Proposition~12]{MunemasaNunezPonasso2026}. The maximizers in $\cG_n$ are
-Ehlich-type block matrices \cite[Theorem~22]{MunemasaNunezPonasso2026}, and
-this gives their Theorem~2. For $n=14$, Theorem~2 gives
-$|\det M|^2\le D_{14}(3)=2^{24}\cdot3^{15}\cdot5^2=225\cdot2^{24}3^{13}$. In
-Section~4 of their paper they display a matrix $M_{14}$ with
-$|\det M_{14}|^2=2^{24}\cdot3^{13}\cdot223$. Thus
-\[
-  223\cdot2^{24}3^{13}\ \le\ \gamma_3(14)^2\ \le\ 225\cdot2^{24}3^{13}.
-\]
-They write that ``the smallest open cases in the determination of the
-maximal determinant over $\mu_3$ are $n=14$ and $n=15$'' and that ``the
-maximality of $M_{14}$ and $M_{15}$ remains undecided''
-\cite[\S4]{MunemasaNunezPonasso2026}.
-
-The closest related work is Dong's computer-assisted proof for order~$15$
-\cite{Dong2026}: $|\det H|^2\le2^{22}3^{20}\cdot19$ for every
-$H\in\mu_3^{15\times15}$, with equality for a known matrix. Dong follows the
-Gram-matrix search method of the real problem
-\cite{MoyssiadisKounias1982,ChadjipantelisKouniasMoyssiadis1987,Orrick2005,BrentOrrickOsbornZimmermann}.
-He combines a sharp determinant bound in terms of off-diagonal Gram energy
-with congruences in $\Zw$ and a published classification of difference
-matrices~\cite{LampioOstergard2011}. This reduces the problem to finitely many
-Gram candidates, which he excludes by orthogonality, rank and spectral
-conditions, and he supplies replay programs. Dong's paper (25~October 2026)
-predates version~1 of \cite{MunemasaNunezPonasso2026} (20~November 2026),
-which does not cite it. Order~$15$ lies outside the congruence class $n\equiv2\pmod3$ treated
-in~\cite{MunemasaNunezPonasso2026}, and \cite{Dong2026} does not use the
-Ehlich-type framework. It makes no claim about
-order~$14$.
-
-In this paper we settle the order-$14$ case.
-
+\section{The problem at order fourteen}\label{sec:intro}
+Write $\omega=e^{2\pi i/3}$, $\mu_3=\{1,\omega,\omega^2\}$ and
+$\gamma_3(n)=\max\{|\det M|:M\in\mu_3^{n\times n}\}$. Put
+$U=2^{24}3^{13}$ and $L=223U$.
+N\'u\~nez Ponasso's dissertation records an order-$14$ matrix attaining $L$
+as its squared determinant modulus and credits Adam Zsolt Wagner's search
+\cite[\S5.3.3, Table~5.2 and Appendix~B.3]{NunezPonassoThesis}. The value
+also appears in \cite[Table~1]{NunezPonasso2025}. Munemasa and N\'u\~nez
+Ponasso display the representative $M_{14}$ used here and obtain the upper
+bound $225U$ \cite[Theorem~2 and \S4]{MunemasaNunezPonasso2026}. Their
+question is whether any cube-root matrix can exceed the known value.
 \begin{maintheorem}
 For every $M\in\mu_3^{14\times14}$,
 \[
@@ -166,33 +82,57 @@ Equality holds for the matrix $M_{14}$ of
 Equivalently, $\gamma_3(14)=2^{12}\cdot3^{6}\sqrt{669}$.
 \end{maintheorem}
 
-In the normalization $|\det|^2/3^{n-1}$ of
-\cite[Table~1]{NunezPonasso2025} and \cite[Table~1]{MunemasaNunezPonasso2026},
-the value is $2^{24}\cdot223$. The witness is not new: the value and an
-attaining matrix go back to \cite{NunezPonassoThesis} and Wagner's search, and
-we use the representative $M_{14}$ of \cite[\S4]{MunemasaNunezPonasso2026}.
-We have not checked whether the two printed matrices are equivalent. Our contribution is the
-matching upper bound. We searched the literature only to a limited extent and
-found no earlier proof that $M_{14}$ is maximal. The most recent source we
-checked \cite{MunemasaNunezPonasso2026} states that the question is open.
+The positive square root gives the displayed value of $\gamma_3(14)$.
+The result concerns order~14 only. Dong's preprint concerns a separate
+order-$15$ problem \cite{Dong2026}. The November 28 version described the
+maximality claim at order~15 as settled and inferred that 16 was the next
+open order. Both statements are withdrawn. The argument at order~14 uses
+no result about order~15.
 
-\subsection*{Outline}
-Section~\ref{sec:prelim} sets up the relaxed class $\cG_m$, the block
-matrices $B(r)$, and closed formulas for their determinants and inverses.
-Section~\ref{sec:proof} proves the upper bound in five steps. First comes a
-strict one-row cloning lemma for non-block matrices above a threshold
-(Lemma~\ref{lem:clone}). Next we show that the maximum over $\cG_m$ is attained
-by block matrices for $m\le13$ (Proposition~\ref{prop:principal}). Then a
-non-block counterexample of largest determinant is reduced to a one-row
-extension of one of ten block matrices (Proposition~\ref{prop:reduction}),
-and a finite classification shows that every such extension above $\Lc$ is
-block (Theorem~\ref{thm:aboveblock}). Finally the eight block shapes with
-determinant above $\Lc$ are excluded (Theorem~\ref{thm:exclusion}).
-Section~\ref{sec:witness} treats the witness. Section~\ref{sec:computation}
-documents the programs, and Section~\ref{sec:remarks} discusses scope and
-open cases.
+\subsection*{Why the relaxed upper bound stops at 225}
+For nonsingular $M$ the row Gram matrix $MM^*$ is positive definite and
+$\det(MM^*)=|\det M|^2$. Multiplication of individual rows by suitable
+cube roots puts its Gram matrix in the class $\mathcal G_{14}$ of
+Section~\ref{sec:prelim}. This class is easier to search because its
+entries are constrained locally. A matrix in it need not come from a
+cube-root matrix. For example, $B(5,5,4)$ really belongs to the class and
+has determinant $225U$, whereas the known witness has Gram matrix
+$B(6,5,3)$ and determinant $223U$. Optimizing over the entire class cannot
+close the gap.
 
-% ---------------------------------------------------------------------------
+The argument therefore asks two questions. Which matrices in the relaxed class
+exceed $223U$? Which of those can be Gram matrices? For the first, assume
+there is a non-block matrix above $L$ and choose one with largest determinant
+among them. Lemma~\ref{lem:clone} changes one row and the matching column,
+increases its determinant strictly, and preserves the other thirteen rows
+and columns as a principal submatrix. The improved matrix must be block,
+by the choice of counterexample. Removing the changed index from one of
+the eight block shapes above $L$ gives only ten possible minors. Reattaching
+a row and column is a finite problem; every above-threshold extension of
+these minors is itself block (Theorem~\ref{thm:aboveblock}).
+
+For the second question the special form $G=MM^*$ matters again.
+Five of the eight determinants have odd $2$-adic valuation, which is
+impossible for the norm of an Eisenstein integer. In the three remaining
+shapes one can test the block sums of a putative column of $M$. For two
+shapes the squared modulus of the first-block sum in each column is at
+most $7$. Summing over all fourteen columns gives at most $14\cdot7=98$,
+although the Gram matrix requires $110$. The last shape admits no column at all
+(Theorem~\ref{thm:exclusion}). Section~\ref{sec:witness} evaluates the
+known matrix and so proves attainment.
+
+\subsection*{The formal statement}
+The three declarations \texttt{det14\_upper}, \texttt{det14\_attained} and
+\texttt{det14\_max} in \texttt{ResearchMath.Det14} use ordinary complex
+$14\times14$ matrices. The entry hypothesis is $z^3=1$, whose complex
+solutions are exactly $1,\omega,\omega^2$. The objective
+\texttt{Complex.normSq M.det} is $|\det M|^2$; the final declaration
+states that $223U$ is its greatest attained value. A separately written
+Lean statement spells out the three complex numbers and the decimal
+constant, and is derived from the published declarations.
+The \href{https://github.com/cnaugzzz/det14-maximal-determinant/blob/main/verification.md}{verification record}
+links the sources and gives reproduction instructions.
+
 \section{Preliminaries and notation}\label{sec:prelim}
 
 \subsection{Eisenstein integers}
@@ -279,8 +219,8 @@ $\det G=|\det PM|^2=|\det M|^2$.
 Singular matrices have $|\det M|^2=0<\Lc$. Thus the upper bound in the Main
 Theorem follows once we show that no $G\in\cG_{14}$ with $\det G>\Lc$ is of
 the form $(PM)(PM)^*$ with $PM\in\mu_3^{14\times14}$. The class $\cG_{14}$ is
-a relaxation: it may contain matrices that are not Gram matrices of
-$\mu_3$-matrices, and such extra matrices do no harm.
+a relaxation. The matrix $B(5,5,4)$ shows why the larger class matters: its
+determinant exceeds $\Lc$. The rest of the proof identifies and excludes exactly the above-threshold possibilities.
 
 \subsection{Block matrices}
 
@@ -591,7 +531,7 @@ $\det\widetilde G>\Lc$. Then
 \begin{proof}
 By the Schur complement formula,
 $\det\widetilde G=\det H\,(14-x^*H^{-1}x)$, which gives~(1). The
-eigenvalues of $D(r)$ are $12$ and the $d_i$, and $H=D(r)-\one\one^*\preceq D(r)$.
+eigenvalues of $D(r)$ belong to $\{12,d_1,\ldots,d_s\}$, and $H=D(r)-\one\one^*\preceq D(r)$.
 So the eigenvalues of the positive definite matrix $H$ lie in $(0,t]$, and
 $H^{-1}\succeq t^{-1}I$. Therefore
 $\|x\|^2\le t\,x^*H^{-1}x<t(14\det H-\Lc)/\det H$. Here $\|x\|^2=\sum_k\N(x_k)$
@@ -673,6 +613,12 @@ Total & & & 3\,337 & 28 & 0\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+For example, the four passing extensions of $(4,3,3,3)$ join the new
+index either to the size-four block or to one of the three size-three
+blocks. Their shapes are $(5,3,3,3)$ and $(4,4,3,3)$, respectively.
+Here the extension vector belongs to the relaxed \emph{Gram} matrix; the
+column sums in the following exclusion apply to a column of $M$ itself.
 
 \begin{proposition}[Coverage of Computation~\ref{comp:ext}]\label{prop:coverage}
 Let $r$ be in Table~\ref{tab:ext} and $x\in R^{13}$ with
@@ -821,6 +767,12 @@ M_{14}=\bigl(\omega^{e_{ij}}\bigr),\qquad
 0&1&1&2&1&1&1&1&0&1&1&0&0&2
 \end{array}\right].
 \end{equation}
+The dissertation matrix in \cite[Appendix~B.3]{NunezPonassoThesis}
+is equivalent to this one by row and column permutations and multiplication
+of columns by cube roots. The
+\href{https://github.com/cnaugzzz/det14-maximal-determinant/blob/main/verification/witness_equivalence.py}{explicit transformations}
+verify all $196$ entries and preserve $|\det|$.
+
 The matrix is symmetric, and every row and column has exponent sum
 $\equiv0\pmod3$.
 
@@ -851,218 +803,38 @@ completes the proof of the Main Theorem. Finally,
 $\Lc=(2^{12}3^6)^2\cdot3\cdot223=(2^{12}3^6)^2\cdot669$.
 
 % ---------------------------------------------------------------------------
-\section{Computational verification}\label{sec:computation}
 
-The proof uses four finite computations (C1--C4) and the witness check of
-Proposition~\ref{prop:witness} (W). Each is a finite exact calculation
-whose input is fixed by the text. The arguments that these calculations
-cover all cases are Propositions~\ref{prop:principal},
-\ref{prop:reduction} and~\ref{prop:coverage}, and the remark after
-Computation~\ref{comp:columns}. Those arguments are proved above and are not
-delegated to the programs.
+\section{Computations and verification}\label{sec:computation}
+The finite computations serve different purposes. C1 bounds the determinants
+of the fixed-diagonal principal matrices. C2 gives the eight high block
+shapes and their ten deletion shapes. C3 tests one-row extensions through
+within-block symmetry: of $3\,337$ representatives, $28$ clear the threshold,
+all block. C4 tests possible block sums of a column in the three shapes
+left after the parity obstruction. Its reported counts are $15$, $108$ and
+$0$. For the first two shapes the argument needs only the bound of $7$ on
+the squared modulus of the first-block sum in each column; for the last it needs emptiness. The Lean proof
+establishes the exclusions it uses. The enumerated counts are also
+reproduced by the exact programs provided in \texttt{ancillary.zip}.
 
-\subsection{Programs}
-Three Python programs perform these checks. All arithmetic is in Python
-integers, \texttt{fractions.Fraction}, or (in one sweep) NumPy 64-bit
-integers with an overflow guard, and no floating point is used in any
-decision. \texttt{audit\_det14.py} asserts the conclusions of C1--C4 and W:
-the inequalities and the value of $b_{13}$, the counts $135$, $8$ and $10$,
-the totals $3\,337$ and $28$ with no non-block extension above $\Lc$, and
-the tuple counts $15$, $108$ and $0$ with the bound $\N(S_1)\le7$. It prints
-the per-shape counts of Table~\ref{tab:ext}. The other two programs assert the absence of
-non-block extensions above $\Lc$ (and \texttt{verify\_independent.py} also
-asserts the column-energy inequalities), and they print the remaining counts.
-These printed counts are compared with the recorded outputs. All three refuse
-to run with assertions disabled.
+The proof sources use Lean~4.36.0 with pinned mathlib. The three main
+declarations have axiom dependencies \texttt{propext}, \texttt{Classical.choice}
+and \texttt{Quot.sound}. The independently written statement was also
+checked by Nanoda, a separate proof checker. Source revisions, verification
+commands and their results appear in the
+\href{https://github.com/cnaugzzz/det14-maximal-determinant/blob/main/verification.md}{public verification record}.
 
-\begin{enumerate}
-\item \texttt{audit\_det14.py} (standard library) is the discovery verifier.
-It uses formulas~\eqref{eq:detB}--\eqref{eq:invB} and performs C1--C4 as
-stated in Section~\ref{sec:proof} and W as stated in
-Section~\ref{sec:witness}. It enumerates the orbit
-representatives of Computation~\ref{comp:ext} block by block, as multisets.
-\item \texttt{verify\_independent.py} (standard library) does not import
-the first program, and it avoids the block formulas. Determinants are
-computed by Bareiss elimination, and $x^*H^{-1}x$ through the full integer
-adjugate of $H$. In C3 it uses a different and weaker norm cap. By
-Gershgorin's theorem, $\lambda_{\max}(H)$ is at most the largest absolute
-row sum, and this replaces $t$ in Lemma~\ref{lem:cap}. The cap therefore
-admits more vectors: $11\,390$ representatives instead of $3\,337$, with the
-same $28$ extensions above $\Lc$, all block. In C4 it enumerates block-sum tuples and tests
-$x^*\operatorname{adj}(B)\,x=\det B$, evaluated as an integer quadratic form
-in the coordinates of $x$ with respect to $\{1,\omega\}$. It checks W both by the Gram
-determinant and through the $28\times28$ integer matrix of $M_{14}$ acting on
-$\Zw^{14}\cong\Z^{28}$, whose determinant is $\N(\det M_{14})$. As a control,
-a duplicated row gives determinant~$0$.
-\item \texttt{verify\_labeled.py} (with NumPy for C4) uses no within-block
-permutation reduction in C3. For C1 it evaluates the partitions of $13$ and
-$14$ only. For C3 it builds labeled vectors coordinate by coordinate. Each
-coordinate is bounded through Cauchy--Schwarz in the $H$-inner product:
-\[
-  \N(x_k)\le(e_k^{\mathsf T}He_k)\,x^*H^{-1}x<14\,(14-\Lc/\det H).
-\]
-Prefixes are
-pruned by the exact condition $x_{[k]}^*H_{[k]}^{-1}x_{[k]}<14-\Lc/\det H$
-for the leading principal submatrix $H_{[k]}$. This condition is necessary
-because the left side is nondecreasing in $k$ (Schur complement). The
-search visits $4\,102$ prefix nodes, counting the empty starting prefix of
-each of the ten shapes, and finds $28$ labeled leaves above $\Lc$, none
-non-block. For C4 it sweeps all $3^{13}$ columns whose first entry is $1$.
-This fixes a global phase and involves no loss, since multiplying a column
-by an element of $\mu_3$ preserves~\eqref{eq:column} and $\N(S_1)$. The sweep uses
-the integer adjugate of $B(r)$, with an explicit bound excluding signed
-64-bit overflow. For $(5,5,4)$ it finds $900$ admissible labeled columns with $\N(S_1)=1$
-and $2000$ with $\N(S_1)=7$. For $(5,3,3,3)$ it finds $4860$ and $540$,
-respectively. For $(5,5,3,1)$ it finds none. It reads $M_{14}$
-from a saved text rendering of \cite{MunemasaNunezPonasso2026} and repeats W.
-\end{enumerate}
+\section{Scope and authorship}\label{sec:remarks}
+The strict inequality $\det G>L$ is essential to the classification.
+The argument establishes the value attained at the maximum and supplies one
+maximizer; it leaves the equivalence classes of all maximizers undetermined.
+The finite shape lists and column tests are specific to order~14.
 
-Three exact implementations check the main exclusions by complementary
-enumerations. Their counting units differ, and the counts are not
-interchangeable. In C1, the first two programs evaluate every partition of
-each $m$ with $1\le m\le13$, while \texttt{verify\_labeled.py} evaluates orders $13$
-and $14$ only. In C3, \texttt{audit\_det14.py} counts $3\,337$ orbit
-representatives under the tight cap $C(r)$; \texttt{verify\_independent.py}
-counts $11\,390$ representatives under the looser Gershgorin cap; and
-\texttt{verify\_labeled.py} counts $4\,102$ prefix nodes of a labeled search
-(including the $10$ empty starting prefixes). All three find the same $28$
-extensions above $\Lc$, all block. Each of these $28$ vectors is constant on
-every old block, so its orbit under within-block permutations has size one.
-In C4 the first two programs count block-sum tuples ($15$, $108$ and $0$),
-whereas \texttt{verify\_labeled.py} counts labeled columns with first
-entry~$1$. Their independence is one of method, not of authorship: all three
-were written with GPT models (see the Acknowledgments). Agreement among them would not rule out
-a modelling error that they share. This is why each covering argument is
-proved in the text. A separate audit, with its own code, re-enumerated C3
-without orbit reduction and found $99\,434$ labeled vectors, falling into
-exactly the $3\,337$ orbits of Table~\ref{tab:ext}. It also repeated the C4
-sweeps. Those audit scripts are not part of the ancillary bundle.
-
-\subsection{Commands, environment and hashes}
-The ancillary bundle contains the three programs, their recorded outputs, a
-manifest, a README, and the saved text rendering of
-\cite{MunemasaNunezPonasso2026} that \texttt{verify\_labeled.py} reads for W,
-with an attribution file (that paper is licensed CC~BY-SA~4.0). The programs
-sit in the directory layout they expect, so no file needs editing. From
-\texttt{bundle/aip/discovery/experiments/EXP-20261128-det14/} they are run as
-\begin{verbatim}
-python audit_det14.py
-python verify_independent.py
-python verify_labeled.py
-\end{verbatim}
-and \texttt{verify\_labeled.py} then finds the rendering at
-\texttt{bundle/aip/raw/2026-11/}. The recorded runs used CPython~3.12.14 with
-NumPy~2.3.5 on Windows (2026-11-28). All three exited with status~$0$ in under
-three seconds each. A replay from a clean unpack of the bundle, under
-CPython~3.14.9 with NumPy~2.5.5 on Windows~11, including the full labeled
-column sweep, also exited with status~$0$ for all three programs and produced
-identical output, apart from line endings and timing lines. The SHA-256
-hashes of the programs are as follows (each hash is split over two lines):
-\begin{center}\small
-\begin{tabular}{ll}
-\toprule
-\texttt{audit\_det14.py} & \texttt{438b96c347e43f99a902de42efffc6b2}\\
- & \texttt{87fe2cb04f75e6263ba0a11833f197b0}\\
-\texttt{verify\_independent.py} & \texttt{397b1b63e5af9768e3352602b7ba7793}\\
- & \texttt{ac127f9e9520c955817ea2bab40bd4e3}\\
-\texttt{verify\_labeled.py} & \texttt{2b2f41f7b6ace2e444096c0dd90a8ec0}\\
- & \texttt{89ab6567063f47d3d72b81157deaba8b}\\
-\bottomrule
-\end{tabular}
-\end{center}
-The README lists the hashes of the recorded outputs, and of the outputs
-normalized by removing their timing lines, so that a new run can be
-compared byte for byte.
-
-% ---------------------------------------------------------------------------
-\section{Remarks}\label{sec:remarks}
-
-\subsection*{What the method uses}
-The structural steps (Lemmas~\ref{lem:diag} and~\ref{lem:clone},
-Propositions~\ref{prop:principal} and~\ref{prop:reduction}) use, in
-particular, the following properties: the diagonal is fixed at $14$; the
-off-diagonal alphabet $R$ satisfies Lemma~\ref{lem:small}, that is,
-$\{z\in R:|z|\le2\}=\{-1,2\}$; the elements $-1$ and $2$ lie in $R$, so that,
-with Lemma~\ref{lem:block}, the block matrices $B(r)$ lie in $\cG_m$ and the
-clone entry $2$ is available; the alphabet has only finitely many elements in the bounded disc
-$|z|<14$, so that $\cG_m$ is finite and Proposition~\ref{prop:reduction} can
-choose a largest non-block counterexample; and the numerical inequalities
-$b_m>12b_{m-1}$ for $m\le13$ and $12\Delta_{13}<\Lc$ hold. For other
-orders $n\equiv2\pmod3$, the analogous inequalities would have to be checked afresh. The finite parts are specific
-to $n=14$: the list of shapes above the witness value, the extension
-enumeration and the two column obstructions. We make no claim about other
-orders.
-
-\subsection*{What the method does not give}
-The proof determines the maximum but does not classify the matrices that
-attain it. Section~\ref{sec:proof} shows that every relaxed matrix with
-determinant strictly greater than $\Lc$ is block. Its enumeration does not
-address matrices of determinant exactly $\Lc$. Equality-case
-classification, and the automorphism group of $M_{14}$, are not treated here.
-
-\subsection*{Open cases}
-Dong's preprint \cite{Dong2026} settles order~$15$. After this paper and
-Dong's, $16$ is the smallest order still marked unproved in
-\cite[Table~1]{MunemasaNunezPonasso2026} (version~1). Orders $16$, $17$, $19$ and $20$ are all
-marked there as lacking a maximality proof, while at $n=18$ the Hadamard
-bound is attained (ratio $R=1$ in that table). The next order with $n\equiv2\pmod 3$ is $17$, where
-\cite[Theorem~2]{MunemasaNunezPonasso2026} again gives an Ehlich-type upper
-bound. Whether the present approach scales to it is open. The number of
-block shapes above the best known value, and the size of the extension
-enumeration, would both have to be determined.
-
-\subsection*{Formal verification and review status}
-The Main Theorem is formalized in Lean~4.36.0 with pinned mathlib.
-In the namespace \texttt{ResearchMath.Det14},
-\texttt{det14\_upper} proves the bound for every complex $14\times14$
-matrix whose entries satisfy $z^3=1$, \texttt{det14\_attained} proves
-attainment, and \texttt{det14\_max} states that
-$223\cdot2^{24}\cdot3^{13}$ is the greatest squared determinant modulus.
-Attainment uses the displayed $M_{14}$ (\texttt{M14}) and
-\texttt{normSq\_det\_M14}. These declarations depend only on
-\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
-Build, compiled axiom audit, import coverage, per-module \texttt{leanchecker},
-root replay and continuous integration pass at revision
-\texttt{\detokenize{e7c3c9eb74800897c93b0c6015cf47c437049fbd}}.
-Neither \texttt{sorry} nor \texttt{native\_decide} is used.
-The accompanying source archive supplies the toolchain pin, dependency
-manifest and reproduction instructions.
-
-Separate AI-model reviews by Claude Fable~5.2 and GPT-6.2 Astra checked
-the correspondence between the formal statements and the manuscript.
-Formal verification does not establish priority or novelty;
-external peer review is pending.
-
-% ---------------------------------------------------------------------------
-\section*{Acknowledgments}
-The author designed and directed an agentic multi-agent system (MAS) for mathematical research,
-orchestrated through Hermes, with GitHub used to maintain versioned proofs,
-code, source records and review reports. The workflow assigned separate
-agents to proof development, adversarial review, literature research,
-manuscript preparation and computational verification, with explicit task
-handoffs and reproducible exact-arithmetic checks.
-
-The argument was developed with OpenAI GPT-6.2 Astra. Anthropic Claude
-Fable~5.2 conducted an initial assessment without access to the candidate
-proof by instruction, followed by a full proof audit, and later reviewed
-the manuscript. Anthropic Claude Opus~5.5 replayed the original programs,
-prepared the manuscript, and independently re-implemented the finite checks
-from the manuscript alone ($122$ checks, reproducing every computed value).
-The three programs in Section~\ref{sec:computation} were written with GPT.
-GPT-6.2 Astra reviewed the manuscript for fidelity and claims. Literature
-searches were conducted with Claude Opus and GPT Astra.
-
-The author's contribution was the design and direction of the research
-workflow; the author has not independently verified the mathematics.
-The model reviews are internal checks, not independent human review.
-The Lean~4 formalization was developed through the same system.
-GPT-6.2 Astra produced most formal proofs, including exclusion, normalization
-and attainment; GPT Sol wrote finite evaluators. Claude Opus~5.5 wrote
-the target statements, supporting lemmas and final assembly, and managed
-integration and checking. Claude Fable~5.2 contributed bridge lemmas.
-The statement reviews are described above.
+Colin Naugle designed and directed the multi-agent research workflow.
+GPT and Claude systems developed the mathematical argument, wrote and
+checked the formalization and programs, and drafted and revised the
+manuscript. The author has not independently verified the mathematical
+argument. This manuscript has not undergone external peer review.
 
 \bibliographystyle{amsplain}
 \bibliography{refs}
-
 \end{document}
